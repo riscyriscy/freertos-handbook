@@ -1,0 +1,5 @@
+# Lint and format of the Python scripts. Run by examples/freertos/tools/static_check.sh.
+line-length = 100
+
+[lint]
+select = ["E", "F", "W", "B"]

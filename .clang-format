@@ -1,0 +1,9 @@
+# Style of the C sources. Checked by examples/freertos/tools/static_check.sh.
+BasedOnStyle: LLVM
+IndentWidth: 4
+ColumnLimit: 100
+BreakBeforeBraces: Linux
+AllowShortFunctionsOnASingleLine: None
+AllowShortIfStatementsOnASingleLine: Never
+AlignConsecutiveMacros: Consecutive
+SortIncludes: CaseSensitive

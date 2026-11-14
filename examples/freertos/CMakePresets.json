@@ -1,0 +1,86 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 25,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "m4",
+      "displayName": "Cortex-M4 in QEMU",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/../../build/rtos-m4",
+      "toolchainFile": "${sourceDir}/../../cmake/arm-none-eabi.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "m4f",
+      "displayName": "Cortex-M4 with the floating point unit in QEMU",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/../../build/rtos-m4f",
+      "toolchainFile": "${sourceDir}/../../cmake/arm-none-eabi-hf.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "m4-stack",
+      "displayName": "Cortex-M4 in QEMU, with the stack analysis files",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/../../build/rtos-m4-stack",
+      "toolchainFile": "${sourceDir}/../../cmake/arm-none-eabi.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "RTOS_STACK_ANALYSIS": "ON"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "m4",
+      "configurePreset": "m4"
+    },
+    {
+      "name": "m4f",
+      "configurePreset": "m4f",
+      "targets": [
+        "fpu_check",
+        "fpu_check_cm3",
+        "fpu_cost_off",
+        "fpu_cost_on"
+      ]
+    },
+    {
+      "name": "m4-stack",
+      "configurePreset": "m4-stack",
+      "targets": [
+        "gateway",
+        "stackcheck"
+      ]
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "m4",
+      "configurePreset": "m4",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "m4f",
+      "configurePreset": "m4f",
+      "output": {
+        "outputOnFailure": true
+      },
+      "filter": {
+        "include": {
+          "name": "fpu"
+        }
+      }
+    }
+  ]
+}

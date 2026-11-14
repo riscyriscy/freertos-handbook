@@ -1,0 +1,291 @@
+cmake_minimum_required(VERSION 3.25)
+project(rtos_examples VERSION 0.1.0 LANGUAGES C)
+
+# The examples of the handbook build for the Cortex-M4 of QEMU, with the toolchain file of
+# the running project. They run with: ctest --preset m4  or  cmake --build --preset m4 --target run_<name>
+get_filename_component(REPO "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
+list(APPEND CMAKE_MODULE_PATH "${REPO}/cmake")
+include(Firmware)
+
+# RTOS_STACK_ANALYSIS asks the compiler for the stack use of each function and for the call graph, which
+# tools/stack_depth.py reads (preset m4-stack). The code that the compiler generates does not change.
+option(RTOS_STACK_ANALYSIS "Write .su and .ci files for the stack analysis" OFF)
+if(RTOS_STACK_ANALYSIS)
+    add_compile_options(-fstack-usage -fcallgraph-info=su)
+endif()
+
+add_library(project_warnings INTERFACE)
+target_compile_options(project_warnings INTERFACE -Wall -Wextra -Wshadow -Wconversion)
+
+# A virtual clock that follows the instructions that run, not the wall clock (32 ns for each instruction, about a 31 MHz processor): the tick count and the
+# times in the output are the same in every run. The idle task does not sleep, so the run is fast.
+set(CMAKE_CROSSCOMPILING_EMULATOR
+    qemu-system-arm -machine mps2-an386 -nographic -icount shift=5,sleep=off
+    -semihosting-config enable=on,target=native -kernel)
+
+enable_testing()
+add_subdirectory("${REPO}/platform" platform)
+
+# The kernel: six source files, the port for Cortex-M3 and Cortex-M4 without a floating point unit,
+# and the heap implementation that merges freed blocks.
+set(KERNEL "${CMAKE_CURRENT_SOURCE_DIR}/FreeRTOS-Kernel")
+add_library(freertos STATIC
+    "${KERNEL}/tasks.c" "${KERNEL}/queue.c" "${KERNEL}/list.c" "${KERNEL}/timers.c"
+    "${KERNEL}/event_groups.c" "${KERNEL}/stream_buffer.c"
+    "${KERNEL}/portable/GCC/ARM_CM3/port.c" "${KERNEL}/portable/MemMang/heap_4.c")
+target_include_directories(freertos PUBLIC
+    "${CMAKE_CURRENT_SOURCE_DIR}" "${KERNEL}/include" "${KERNEL}/portable/GCC/ARM_CM3")
+# The kernel is third party code: its warnings are not ours to fix.
+target_compile_options(freertos PRIVATE -w)
+
+add_library(rt STATIC src/rt.c)
+target_include_directories(rt PUBLIC src)
+target_link_libraries(rt PUBLIC freertos platform PRIVATE project_warnings)
+
+# ITMM, the Inter-Task Message Manager of Chapter 6: a message queue, event flags and a reply semaphore for each task.
+add_library(itmm STATIC src/itmm.c)
+target_include_directories(itmm PUBLIC src)
+target_link_libraries(itmm PUBLIC freertos PRIVATE project_warnings)
+
+# The kernel again, built with the configuration of config_x: static allocation, the trace facility,
+# run time statistics and two notification indexes. The programs that need those options link
+# freertos_x and rt_x instead of freertos and rt.
+add_library(freertos_x STATIC
+    "${KERNEL}/tasks.c" "${KERNEL}/queue.c" "${KERNEL}/list.c" "${KERNEL}/timers.c"
+    "${KERNEL}/event_groups.c" "${KERNEL}/stream_buffer.c"
+    "${KERNEL}/portable/GCC/ARM_CM3/port.c" "${KERNEL}/portable/MemMang/heap_4.c")
+target_include_directories(freertos_x PUBLIC
+    "${CMAKE_CURRENT_SOURCE_DIR}/config_x" "${KERNEL}/include" "${KERNEL}/portable/GCC/ARM_CM3")
+target_compile_options(freertos_x PRIVATE -w)
+
+add_library(rt_x STATIC src/rt.c)
+target_include_directories(rt_x PUBLIC src)
+target_link_libraries(rt_x PUBLIC freertos_x platform PRIVATE project_warnings)
+
+# The kernel a third time, with freertos_tasks_c_additions.h of config_i: the program can read the
+# lists and the task control blocks (Chapter 12).
+add_library(freertos_i STATIC
+    "${KERNEL}/tasks.c" "${KERNEL}/queue.c" "${KERNEL}/list.c" "${KERNEL}/timers.c"
+    "${KERNEL}/event_groups.c" "${KERNEL}/stream_buffer.c"
+    "${KERNEL}/portable/GCC/ARM_CM3/port.c" "${KERNEL}/portable/MemMang/heap_4.c")
+target_include_directories(freertos_i PUBLIC
+    "${CMAKE_CURRENT_SOURCE_DIR}/config_i" "${CMAKE_CURRENT_SOURCE_DIR}/src" "${KERNEL}/include"
+    "${KERNEL}/portable/GCC/ARM_CM3")
+target_compile_options(freertos_i PRIVATE -w)
+
+add_library(rt_i STATIC src/rt.c)
+target_include_directories(rt_i PUBLIC src)
+target_link_libraries(rt_i PUBLIC freertos_i platform PRIVATE project_warnings)
+
+# The kernel a fourth time, with the trace macros of config_t connected to src/trace.c.
+add_library(trace STATIC src/trace.c)
+target_include_directories(trace PUBLIC src)
+target_link_libraries(trace PUBLIC platform PRIVATE project_warnings)
+add_library(freertos_t STATIC
+    "${KERNEL}/tasks.c" "${KERNEL}/queue.c" "${KERNEL}/list.c" "${KERNEL}/timers.c"
+    "${KERNEL}/event_groups.c" "${KERNEL}/stream_buffer.c"
+    "${KERNEL}/portable/GCC/ARM_CM3/port.c" "${KERNEL}/portable/MemMang/heap_4.c")
+target_include_directories(freertos_t PUBLIC
+    "${CMAKE_CURRENT_SOURCE_DIR}/config_t" "${CMAKE_CURRENT_SOURCE_DIR}/src" "${KERNEL}/include"
+    "${KERNEL}/portable/GCC/ARM_CM3")
+target_compile_options(freertos_t PRIVATE -w)
+target_link_libraries(trace PRIVATE freertos_t)
+
+add_library(rt_t STATIC src/rt.c)
+target_include_directories(rt_t PUBLIC src)
+target_link_libraries(rt_t PUBLIC freertos_t platform trace PRIVATE project_warnings)
+
+# The kernel a fifth time, with tickless idle (config_l).
+add_library(freertos_l STATIC
+    "${KERNEL}/tasks.c" "${KERNEL}/queue.c" "${KERNEL}/list.c" "${KERNEL}/timers.c"
+    "${KERNEL}/event_groups.c" "${KERNEL}/stream_buffer.c"
+    "${KERNEL}/portable/GCC/ARM_CM3/port.c" "${KERNEL}/portable/MemMang/heap_4.c")
+target_include_directories(freertos_l PUBLIC
+    "${CMAKE_CURRENT_SOURCE_DIR}/config_l" "${KERNEL}/include" "${KERNEL}/portable/GCC/ARM_CM3")
+target_compile_options(freertos_l PRIVATE -w)
+
+add_library(rt_l STATIC src/rt.c)
+target_include_directories(rt_l PUBLIC src)
+target_link_libraries(rt_l PUBLIC freertos_l platform PRIVATE project_warnings)
+
+# The kernel a sixth time, with recursive mutexes and queue sets (config_s).
+add_library(freertos_s STATIC
+    "${KERNEL}/tasks.c" "${KERNEL}/queue.c" "${KERNEL}/list.c" "${KERNEL}/timers.c"
+    "${KERNEL}/event_groups.c" "${KERNEL}/stream_buffer.c"
+    "${KERNEL}/portable/GCC/ARM_CM3/port.c" "${KERNEL}/portable/MemMang/heap_4.c")
+target_include_directories(freertos_s PUBLIC
+    "${CMAKE_CURRENT_SOURCE_DIR}/config_s" "${KERNEL}/include" "${KERNEL}/portable/GCC/ARM_CM3")
+target_compile_options(freertos_s PRIVATE -w)
+
+add_library(rt_s STATIC src/rt.c)
+target_include_directories(rt_s PUBLIC src)
+target_link_libraries(rt_s PUBLIC freertos_s platform PRIVATE project_warnings)
+
+# The kernel with another scheduling policy: no time slicing, and no preemption (config_c).
+foreach(mode IN ITEMS NO_SLICING COOPERATIVE)
+    string(TOLOWER ${mode} suffix)
+    add_library(freertos_c_${suffix} STATIC
+        "${KERNEL}/tasks.c" "${KERNEL}/queue.c" "${KERNEL}/list.c" "${KERNEL}/timers.c"
+        "${KERNEL}/event_groups.c" "${KERNEL}/stream_buffer.c"
+        "${KERNEL}/portable/GCC/ARM_CM3/port.c" "${KERNEL}/portable/MemMang/heap_4.c")
+    target_include_directories(freertos_c_${suffix} PUBLIC
+        "${CMAKE_CURRENT_SOURCE_DIR}/config_c" "${KERNEL}/include" "${KERNEL}/portable/GCC/ARM_CM3")
+    target_compile_definitions(freertos_c_${suffix} PUBLIC SCHED_${mode})
+    target_compile_options(freertos_c_${suffix} PRIVATE -w)
+    add_library(rt_c_${suffix} STATIC src/rt.c)
+    target_include_directories(rt_c_${suffix} PUBLIC src)
+    target_link_libraries(rt_c_${suffix} PUBLIC freertos_c_${suffix} platform PRIVATE project_warnings)
+endforeach()
+
+# The kernel with heap_2 and with heap_5, for the heap experiment of Chapter 10.
+foreach(scheme 2 5)
+    add_library(freertos_h${scheme} STATIC
+        "${KERNEL}/tasks.c" "${KERNEL}/queue.c" "${KERNEL}/list.c" "${KERNEL}/timers.c"
+        "${KERNEL}/event_groups.c" "${KERNEL}/stream_buffer.c"
+        "${KERNEL}/portable/GCC/ARM_CM3/port.c" "${KERNEL}/portable/MemMang/heap_${scheme}.c")
+    target_include_directories(freertos_h${scheme} PUBLIC
+        "${CMAKE_CURRENT_SOURCE_DIR}" "${KERNEL}/include" "${KERNEL}/portable/GCC/ARM_CM3")
+    target_compile_options(freertos_h${scheme} PRIVATE -w)
+    add_library(rt_h${scheme} STATIC src/rt.c)
+    target_include_directories(rt_h${scheme} PUBLIC src)
+    target_link_libraries(rt_h${scheme} PUBLIC freertos_h${scheme} platform PRIVATE project_warnings)
+endforeach()
+
+# add_demo_with(<rt library> <name> <sources>...): one program, run by CTest in QEMU with a virtual clock.
+function(add_demo_with rtlib name)
+    add_executable(${name} ${ARGN} src/startup_rtos.c)
+    target_link_libraries(${name} PRIVATE ${rtlib} firmware_link project_warnings)
+    target_compile_options(${name} PRIVATE -fno-tree-loop-distribute-patterns)
+    # The start-up code of these programs has more vectors than the one of the platform layer, so the
+    # post build steps of firmware_finish() are written out here.
+    target_link_options(${name} PRIVATE "-Wl,-Map=$<TARGET_FILE:${name}>.map")
+    add_custom_command(TARGET ${name} POST_BUILD
+        COMMAND arm-none-eabi-size $<TARGET_FILE:${name}> VERBATIM)
+    add_test(NAME ${name} COMMAND ${name})
+    set_tests_properties(${name} PROPERTIES TIMEOUT 60)
+endfunction()
+
+function(add_demo_i name)
+    add_demo_with(rt_i ${name} ${ARGN})
+endfunction()
+
+function(add_demo_t name)
+    add_demo_with(rt_t ${name} ${ARGN})
+endfunction()
+
+function(add_demo_l name)
+    add_demo_with(rt_l ${name} ${ARGN})
+endfunction()
+
+function(add_demo_s name)
+    add_demo_with(rt_s ${name} ${ARGN})
+endfunction()
+
+function(add_demo name)
+    add_demo_with(rt ${name} ${ARGN})
+endfunction()
+
+function(add_demo_x name)
+    # The memory of the idle task and the timer task is part of each program, so that the linker keeps it.
+    add_demo_with(rt_x ${name} ${ARGN} src/static_mem.c)
+endfunction()
+
+add_demo(tasks demos/tasks.c)
+add_demo(queue_isr demos/queue_isr.c)
+add_demo(sync demos/sync.c)
+add_demo(itmm_demo demos/itmm_demo.c)
+target_link_libraries(itmm_demo PRIVATE itmm)
+add_demo(itmm_isr demos/itmm_isr.c)
+target_link_libraries(itmm_isr PRIVATE itmm)
+add_demo(crit_sections demos/crit_sections.c)
+add_demo(defer_isr demos/defer_isr.c)
+target_link_libraries(defer_isr PRIVATE itmm)
+add_demo_x(notify_flags demos/notify_flags.c)
+add_demo(queue_patterns demos/queue_patterns.c)
+add_demo(heap_stats demos/heap_stats.c)
+add_demo(period_miss demos/period_miss.c)
+add_demo_x(cpu_load demos/cpu_load.c)
+add_demo(timer_timeout demos/timer_timeout.c)
+add_demo(uart_stream demos/uart_stream.c)
+add_demo_x(static_alloc demos/static_alloc.c)
+add_demo(stackcheck demos/stackcheck.c)
+add_demo(inversion_semaphore demos/inversion.c)
+target_compile_definitions(inversion_semaphore PRIVATE USE_MUTEX=0)
+add_demo(inversion_mutex demos/inversion.c)
+target_compile_definitions(inversion_mutex PRIVATE USE_MUTEX=1)
+add_demo(preempt demos/preempt.c)
+add_demo(periodic demos/periodic.c)
+add_demo(latency demos/latency.c)
+add_demo_i(internals demos/internals.c)
+add_demo(switch_cost demos/switch_cost.c)
+add_demo_t(trace_demo demos/trace_demo.c)
+add_demo(gateway demos/gateway.c)
+add_demo(tickless_off demos/tickless.c)
+add_demo_l(tickless_on demos/tickless.c)
+add_demo_s(objects demos/objects.c)
+add_demo(patterns demos/patterns.c)
+add_demo(backlog demos/backlog.c)
+foreach(fault bus=1 divide=2 unaligned=3 state=4)
+    string(REPLACE "=" ";" parts ${fault})
+    list(GET parts 0 fname)
+    list(GET parts 1 fnum)
+    add_demo(faults_${fname} demos/faults.c)
+    target_compile_definitions(faults_${fname} PRIVATE FAULT=${fnum})
+    target_compile_options(faults_${fname} PRIVATE -g1)
+endforeach()
+add_demo(sched_default demos/sched.c)
+add_demo_with(rt_c_no_slicing sched_no_slicing demos/sched.c)
+add_demo_with(rt_c_cooperative sched_cooperative demos/sched.c)
+add_demo(call_cost demos/call_cost.c)
+
+# The same jobs on the bare processor, without the kernel: only the platform layer and the start-up code.
+add_executable(superloop demos/superloop.c src/startup_rtos.c)
+target_link_libraries(superloop PRIVATE platform firmware_link project_warnings)
+target_compile_options(superloop PRIVATE -fno-tree-loop-distribute-patterns)
+target_link_options(superloop PRIVATE "-Wl,-Map=$<TARGET_FILE:superloop>.map")
+add_custom_command(TARGET superloop POST_BUILD COMMAND arm-none-eabi-size $<TARGET_FILE:superloop> VERBATIM)
+add_test(NAME superloop COMMAND superloop)
+set_tests_properties(superloop PROPERTIES TIMEOUT 60)
+add_executable(bare_latency demos/bare_latency.c src/startup_rtos.c)
+target_link_libraries(bare_latency PRIVATE platform firmware_link project_warnings)
+target_compile_options(bare_latency PRIVATE -fno-tree-loop-distribute-patterns)
+target_link_options(bare_latency PRIVATE "-Wl,-Map=$<TARGET_FILE:bare_latency>.map")
+add_custom_command(TARGET bare_latency POST_BUILD COMMAND arm-none-eabi-size $<TARGET_FILE:bare_latency> VERBATIM)
+add_test(NAME bare_latency COMMAND bare_latency)
+set_tests_properties(bare_latency PROPERTIES TIMEOUT 60)
+
+# This program ends on purpose with the stack overflow hook, which exits with status 4.
+set_tests_properties(stackcheck PROPERTIES PASS_REGULAR_EXPRESSION "stack overflow in task: hungry")
+
+add_demo_with(rt_h2 heap_frag_2 demos/heap_frag.c)
+target_compile_definitions(heap_frag_2 PRIVATE HEAP_SCHEME=2)
+add_demo(heap_frag_4 demos/heap_frag.c)
+target_compile_definitions(heap_frag_4 PRIVATE HEAP_SCHEME=4)
+add_demo_with(rt_h5 heap_frag_5 demos/heap_frag.c)
+target_compile_definitions(heap_frag_5 PRIVATE HEAP_SCHEME=5)
+
+# The floating point examples build only for the hard float toolchain of the preset m4f. The first
+# kernel uses the port for the Cortex-M4F, which saves the floating point registers of a task. The
+# second uses the port of the Cortex-M3, which does not, to show what that costs.
+if(CMAKE_C_FLAGS MATCHES "mfloat-abi=hard")
+    foreach(variant IN ITEMS f=ARM_CM4F f3=ARM_CM3)
+        string(REPLACE "=" ";" parts ${variant})
+        list(GET parts 0 suffix)
+        list(GET parts 1 port)
+        add_library(freertos_${suffix} STATIC
+            "${KERNEL}/tasks.c" "${KERNEL}/queue.c" "${KERNEL}/list.c" "${KERNEL}/timers.c"
+            "${KERNEL}/event_groups.c" "${KERNEL}/stream_buffer.c"
+            "${KERNEL}/portable/GCC/${port}/port.c" "${KERNEL}/portable/MemMang/heap_4.c")
+        target_include_directories(freertos_${suffix} PUBLIC
+            "${CMAKE_CURRENT_SOURCE_DIR}" "${KERNEL}/include" "${KERNEL}/portable/GCC/${port}")
+        target_compile_options(freertos_${suffix} PRIVATE -w)
+        add_library(rt_${suffix} STATIC src/rt.c)
+        target_include_directories(rt_${suffix} PUBLIC src)
+        target_link_libraries(rt_${suffix} PUBLIC freertos_${suffix} platform PRIVATE project_warnings)
+    endforeach()
+    add_demo_with(rt_f fpu_check demos/fpu_check.c)
+    add_demo_with(rt_f3 fpu_check_cm3 demos/fpu_check.c)
+    add_demo_with(rt_f fpu_cost_off demos/fpu_cost.c)
+    add_demo_with(rt_f fpu_cost_on demos/fpu_cost.c)
+    target_compile_definitions(fpu_cost_on PRIVATE USE_FPU=1)
+endif()
