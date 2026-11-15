@@ -15,7 +15,7 @@ git clone https://github.com/riscyriscy/freertos-handbook
 cd freertos-handbook/examples/freertos
 cmake --preset m4
 cmake --build --preset m4
-ctest --preset m4                 # 43 programs in QEMU
+ctest --preset m4                 # 48 programs in QEMU
 ```
 
 The four floating point programs of Chapter 13 need the hard float toolchain file and have their own preset:
@@ -32,6 +32,7 @@ QEMU 8.2.2, CMake 3.28.3, Ninja 1.11.1, gcc 13.3.0, clang-format 18.1.3, Python 
 |---|---|
 | `examples/freertos/` | The programs, the kernel, the configurations, the helper library and the scripts of the book. See its README |
 | `examples/freertos/crash/` | The bootloader and the application of the crash record (Chapter 23) |
+| `examples/freertos/skeleton/` | The skeleton of an application with three tasks, its handlers and `app_config.h` (Chapter 24) |
 | `examples/watchdog/` | The watchdog programs and the reset reason module (Chapter 23). `examples/run.sh` builds and runs one of them |
 | `platform/` | The board support: `platform.h`, an `arm-m4` implementation with start-up code and a linker script, and a `host` implementation |
 | `cmake/` | The toolchain files for the soft float and the hard float builds, and the build helpers |

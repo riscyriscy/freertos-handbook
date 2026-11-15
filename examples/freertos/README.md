@@ -11,5 +11,6 @@ the presets `m4`, `m4f` and `m4-stack`, as the README of the repository shows.
 | `FreeRTOS-Kernel/` | The part of the kernel that the examples build: the six core files, the ports ARM_CM3, ARM_CM4F and POSIX, and the memory managers heap_1 to heap_5 |
 | `tools/` | `rta.py` (response times), `stack_depth.py` (stack depth from the call graph), `trace_run.sh` and `trace_decode.py` (the trace), `heap_sizes.sh` (code size of the memory managers) and `static_check.sh` |
 | `host/` | The tests of ITMM on the host with the POSIX port: configuration, harness, tests and `build.sh` |
+| `skeleton/` | A skeleton application: three tasks, ITMM, the handlers of the kernel and of the processor faults, and `app_config.h` with every priority, stack size and name |
 | `crash/` | The bootloader and application with a crash record that survives a reset |
 | `CMakeLists.txt`, `CMakePresets.json` | The build. One function makes a program from a kernel library, and each variant of the kernel has a library of its own |

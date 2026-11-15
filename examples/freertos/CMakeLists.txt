@@ -121,6 +121,27 @@ add_library(rt_s STATIC src/rt.c)
 target_include_directories(rt_s PUBLIC src)
 target_link_libraries(rt_s PUBLIC freertos_s platform PRIVATE project_warnings)
 
+# The kernel a seventh time, for the skeleton application: the idle hook, and configASSERT routed to the
+# application (skeleton/FreeRTOSConfig.h). ITMM is built again against this configuration.
+add_library(freertos_k STATIC
+    "${KERNEL}/tasks.c" "${KERNEL}/queue.c" "${KERNEL}/list.c" "${KERNEL}/timers.c"
+    "${KERNEL}/event_groups.c" "${KERNEL}/stream_buffer.c"
+    "${KERNEL}/portable/GCC/ARM_CM3/port.c" "${KERNEL}/portable/MemMang/heap_4.c")
+target_include_directories(freertos_k PUBLIC
+    "${CMAKE_CURRENT_SOURCE_DIR}/skeleton" "${KERNEL}/include" "${KERNEL}/portable/GCC/ARM_CM3")
+target_compile_options(freertos_k PRIVATE -w)
+# app_fault_init() turns on the trap for an unaligned access. GCC merges small stores into unaligned
+# ones by default, so every library of this configuration is compiled to keep its accesses aligned.
+target_compile_options(freertos_k PUBLIC -mno-unaligned-access)
+
+add_library(rt_k STATIC src/rt.c)
+target_include_directories(rt_k PUBLIC src)
+target_link_libraries(rt_k PUBLIC freertos_k platform PRIVATE project_warnings)
+
+add_library(itmm_k STATIC src/itmm.c)
+target_include_directories(itmm_k PUBLIC src)
+target_link_libraries(itmm_k PUBLIC freertos_k PRIVATE project_warnings)
+
 # The kernel with another scheduling policy: no time slicing, and no preemption (config_c).
 foreach(mode IN ITEMS NO_SLICING COOPERATIVE)
     string(TOLOWER ${mode} suffix)
@@ -237,6 +258,24 @@ add_demo(sched_default demos/sched.c)
 add_demo_with(rt_c_no_slicing sched_no_slicing demos/sched.c)
 add_demo_with(rt_c_cooperative sched_cooperative demos/sched.c)
 add_demo(call_cost demos/call_cost.c)
+
+# The skeleton application, and one program for each failure handler (APP_SELFTEST in app_config.h).
+function(add_skeleton name selftest expected)
+    add_demo_with(rt_k ${name} skeleton/main.c skeleton/app_tasks.c skeleton/app_hooks.c
+                  skeleton/app_fault.c)
+    target_link_libraries(${name} PRIVATE itmm_k)
+    target_compile_definitions(${name} PRIVATE APP_SELFTEST=${selftest})
+    target_compile_options(${name} PRIVATE -g1)
+    if(NOT "${expected}" STREQUAL "")
+        # These programs end on purpose in a failure handler, with a nonzero exit status.
+        set_tests_properties(${name} PROPERTIES PASS_REGULAR_EXPRESSION "${expected}")
+    endif()
+endfunction()
+add_skeleton(skeleton 0 "")
+add_skeleton(skeleton_malloc 1 "fatal: pvPortMalloc returned NULL")
+add_skeleton(skeleton_stack 2 "fatal: stack overflow")
+add_skeleton(skeleton_assert 3 "fatal: configASSERT")
+add_skeleton(skeleton_fault 4 "fatal: processor fault")
 
 # The same jobs on the bare processor, without the kernel: only the platform layer and the start-up code.
 add_executable(superloop demos/superloop.c src/startup_rtos.c)
