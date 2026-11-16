@@ -1,14 +1,22 @@
 #ifndef FREERTOS_IP_CONFIG_H
 #define FREERTOS_IP_CONFIG_H
 
-/* The configuration of FreeRTOS-Plus-TCP for the networking programs: IPv4 only, a fixed address,
-   ICMP and UDP and TCP, and 12 network buffers that the buffer manager takes from the heap. */
+/* The configuration of FreeRTOS-Plus-TCP for the networking programs: IPv4 only, a fixed address
+   (an address from DHCP when NET_DHCP is defined), ICMP and UDP and TCP, and 12 network buffers
+   that the buffer manager takes from the heap. */
 
-#define ipconfigBYTE_ORDER              pdFREERTOS_LITTLE_ENDIAN
-#define ipconfigUSE_IPv4                1
-#define ipconfigUSE_IPv6                0
-#define ipconfigUSE_DHCP                0
-#define ipconfigUSE_DNS                 0
+#define ipconfigBYTE_ORDER pdFREERTOS_LITTLE_ENDIAN
+#define ipconfigUSE_IPv4   1
+#define ipconfigUSE_IPv6   0
+#ifdef NET_DHCP
+/* The program that asks for an address (net_dhcp). */
+#define ipconfigUSE_DHCP      1
+#define ipconfigUSE_DHCP_HOOK 0
+#define ipconfigUSE_DNS       0
+#else
+#define ipconfigUSE_DHCP 0
+#define ipconfigUSE_DNS  0
+#endif
 #define ipconfigUSE_TCP                 1
 #define ipconfigUSE_NETWORK_EVENT_HOOK  1
 #define ipconfigSUPPORT_OUTGOING_PINGS  1

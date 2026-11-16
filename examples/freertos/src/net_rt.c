@@ -38,9 +38,27 @@ void net_start(TaskHandle_t waiter)
     up_waiter = waiter;
     NVIC_IPR[ETHERNET_IRQ] = NET_IRQ_PRIORITY;
     (void)pxMPS2_FillInterfaceDescriptor(0, &network_interface);
+#ifdef NET_DHCP
+    /* The address, the mask, the gateway and the server of DNS come from the answer of DHCP. */
+    static const uint8_t none[4] = {0, 0, 0, 0};
+    FreeRTOS_FillEndPoint(&network_interface, &end_point, none, none, none, none, mac);
+    end_point.bits.bWantDHCP = pdTRUE_UNSIGNED;
+    (void)ip;
+    (void)mask;
+    (void)gateway;
+    (void)dns;
+#else
     FreeRTOS_FillEndPoint(&network_interface, &end_point, ip, mask, gateway, dns, mac);
+#endif
     (void)FreeRTOS_IPInit_Multi();
 }
+
+#ifdef NET_DHCP
+void net_address(uint32_t *ip, uint32_t *mask, uint32_t *gateway, uint32_t *dns)
+{
+    FreeRTOS_GetEndPointConfiguration(ip, mask, gateway, dns, &end_point);
+}
+#endif
 
 /* Called by the IP task when the interface changes state. */
 void vApplicationIPNetworkEventHook_Multi(eIPCallbackEvent_t event, struct xNetworkEndPoint *ep)

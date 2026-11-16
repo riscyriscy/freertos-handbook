@@ -301,6 +301,38 @@ foreach(scheme w wl)
     target_link_libraries(rt_${scheme} PUBLIC freertos_${scheme} platform PRIVATE project_warnings)
 endforeach()
 
+# The kernel with a tick count that starts 50 ticks below the wrap (config_o), for tick_wrap.
+add_library(freertos_o STATIC
+    "${KERNEL}/tasks.c" "${KERNEL}/queue.c" "${KERNEL}/list.c" "${KERNEL}/timers.c"
+    "${KERNEL}/event_groups.c" "${KERNEL}/stream_buffer.c"
+    "${KERNEL}/portable/GCC/ARM_CM3/port.c" "${KERNEL}/portable/MemMang/heap_4.c")
+target_include_directories(freertos_o PUBLIC
+    "${CMAKE_CURRENT_SOURCE_DIR}/config_o" "${KERNEL}/include" "${KERNEL}/portable/GCC/ARM_CM3")
+target_compile_options(freertos_o PRIVATE -w)
+add_library(rt_o STATIC src/rt.c)
+target_include_directories(rt_o PUBLIC src)
+target_link_libraries(rt_o PUBLIC freertos_o platform PRIVATE project_warnings)
+add_demo_with(rt_o tick_wrap demos/tick_wrap.c)
+
+# The kernel with thread local storage pointers and a block of C library state in every task (config_r).
+add_library(freertos_r STATIC
+    "${KERNEL}/tasks.c" "${KERNEL}/queue.c" "${KERNEL}/list.c" "${KERNEL}/timers.c"
+    "${KERNEL}/event_groups.c" "${KERNEL}/stream_buffer.c"
+    "${KERNEL}/portable/GCC/ARM_CM3/port.c" "${KERNEL}/portable/MemMang/heap_4.c")
+target_include_directories(freertos_r PUBLIC
+    "${CMAKE_CURRENT_SOURCE_DIR}/config_r" "${KERNEL}/include" "${KERNEL}/portable/GCC/ARM_CM3")
+target_compile_options(freertos_r PRIVATE -w)
+# The kernel and the program must see the headers of the library that is linked. The toolchain file
+# links newlib-nano, so the compile step uses --specs=nano.specs too: the structure _reent has 76
+# bytes in the headers of newlib-nano and 288 bytes in the full headers.
+target_compile_options(freertos_r PUBLIC --specs=nano.specs)
+add_library(rt_r STATIC src/rt.c)
+target_include_directories(rt_r PUBLIC src)
+target_link_libraries(rt_r PUBLIC freertos_r platform PRIVATE project_warnings)
+add_demo(task_delete demos/task_delete.c)
+add_demo(tls_off demos/tls_demo.c)
+add_demo_with(rt_r tls_on demos/tls_demo.c)
+
 # The kernel a eighth time, with the configuration of config_n, and the network stack
 # FreeRTOS-Plus-TCP with the network interface for the Ethernet controller (LAN9118) of the machine.
 add_library(freertos_n STATIC
@@ -322,6 +354,19 @@ target_include_directories(plustcp PUBLIC "${TCP}/include" "${TCP}/portable/Comp
     "${TCP}/portable/NetworkInterface/include" "${NIC}" "${NIC}/ether_lan9118")
 target_link_libraries(plustcp PUBLIC freertos_n)
 target_compile_options(plustcp PRIVATE -w)
+
+# The stack again with DHCP on (NET_DHCP), for net_dhcp.
+add_library(plustcp_d STATIC ${TCP_SOURCES}
+    "${TCP}/portable/BufferManagement/BufferAllocation_2.c"
+    "${NIC}/NetworkInterface.c" "${NIC}/ether_lan9118/smsc9220_eth_drv.c")
+target_include_directories(plustcp_d PUBLIC "${TCP}/include" "${TCP}/portable/Compiler/GCC"
+    "${TCP}/portable/NetworkInterface/include" "${NIC}" "${NIC}/ether_lan9118")
+target_link_libraries(plustcp_d PUBLIC freertos_n)
+target_compile_definitions(plustcp_d PUBLIC NET_DHCP=1)
+target_compile_options(plustcp_d PRIVATE -w)
+add_library(net_rt_d STATIC src/net_rt.c)
+target_include_directories(net_rt_d PUBLIC src)
+target_link_libraries(net_rt_d PUBLIC plustcp_d PRIVATE rt_n project_warnings)
 
 add_library(net_rt STATIC src/net_rt.c)
 target_include_directories(net_rt PUBLIC src)
@@ -419,6 +464,9 @@ endfunction()
 add_net_demo(net_ping demos/net_ping.c)
 add_net_demo_with_server(net_sockets demos/net_sockets.c)
 add_net_demo(net_starve demos/net_starve.c)
+set(NET_RT_LIB net_rt_d)
+add_net_demo(net_dhcp demos/net_dhcp.c)
+set(NET_RT_LIB net_rt)
 
 # net_ping with the priority of the interrupt of the controller left at 0. The kernel stops the
 # program at its first check of the priority, and the test expects that.

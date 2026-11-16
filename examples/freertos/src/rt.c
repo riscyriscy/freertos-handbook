@@ -23,7 +23,8 @@ uint32_t rt_now_us(void)
         value = SYST_CVR;
     } while (ticks != xTaskGetTickCount());
     uint32_t elapsed = (SYST_RVR - value) / (configCPU_CLOCK_HZ / 1000000u);
-    return (uint32_t)ticks * 1000u + elapsed;
+    /* The time since the scheduler started, also when the tick count starts at a value above 0. */
+    return (uint32_t)(ticks - (TickType_t)configINITIAL_TICK_COUNT) * 1000u + elapsed;
 }
 
 static unsigned append(char *line, unsigned n, const char *text)

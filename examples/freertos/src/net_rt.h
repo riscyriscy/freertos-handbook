@@ -18,6 +18,10 @@
    network is up. */
 void net_start(TaskHandle_t waiter);
 
+/* With NET_DHCP defined: the address, mask, gateway and DNS server that DHCP gave, in the byte
+   order of the network, read on a little endian processor. */
+void net_address(uint32_t *ip, uint32_t *mask, uint32_t *gateway, uint32_t *dns);
+
 /* Time of the last notification of a ping reply, in microseconds of rt_now_us(), and the number of
    replies so far. A task that sends a ping reads these. */
 uint32_t net_ping_reply_count(void);

@@ -15,7 +15,7 @@ git clone https://github.com/riscyriscy/freertos-handbook
 cd freertos-handbook/examples/freertos
 cmake --preset m4
 cmake --build --preset m4
-ctest --preset m4                 # 59 programs in QEMU
+ctest --preset m4                 # 64 programs in QEMU
 ```
 
 The four floating point programs of Chapter 13 need the hard float toolchain file and have their own preset:
