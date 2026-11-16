@@ -5,9 +5,9 @@ set -eu
 root=$(cd "$(dirname "$0")/../../.." && pwd)
 cd "$root"
 
-echo "clang-format: every C file except the kernel"
+echo "clang-format: every C file except the kernel and the network stack"
 files=$(find examples platform \( -name '*.c' -o -name '*.h' \) -not -path '*/FreeRTOS-Kernel/*' \
-    -not -path '*/out/*' | sort)
+    -not -path '*/FreeRTOS-Plus-TCP/*' -not -path '*/out/*' | sort)
 # shellcheck disable=SC2086
 clang-format --dry-run -Werror $files
 

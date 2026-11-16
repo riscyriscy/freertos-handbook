@@ -287,6 +287,56 @@ target_compile_definitions(log_demo PRIVATE LOG_DEBUG_ENABLED=1)
 add_demo_with(rt log_file_demo demos/log_file_demo.c)
 target_link_libraries(log_file_demo PRIVATE logger)
 
+# The kernel a sixth and a seventh time, with the idle hook on: config_w, and config_wl with tickless idle.
+foreach(scheme w wl)
+    add_library(freertos_${scheme} STATIC
+        "${KERNEL}/tasks.c" "${KERNEL}/queue.c" "${KERNEL}/list.c" "${KERNEL}/timers.c"
+        "${KERNEL}/event_groups.c" "${KERNEL}/stream_buffer.c"
+        "${KERNEL}/portable/GCC/ARM_CM3/port.c" "${KERNEL}/portable/MemMang/heap_4.c")
+    target_include_directories(freertos_${scheme} PUBLIC
+        "${CMAKE_CURRENT_SOURCE_DIR}/config_${scheme}" "${KERNEL}/include" "${KERNEL}/portable/GCC/ARM_CM3")
+    target_compile_options(freertos_${scheme} PRIVATE -w)
+    add_library(rt_${scheme} STATIC src/rt.c)
+    target_include_directories(rt_${scheme} PUBLIC src)
+    target_link_libraries(rt_${scheme} PUBLIC freertos_${scheme} platform PRIVATE project_warnings)
+endforeach()
+
+# The kernel a eighth time, with the configuration of config_n, and the network stack
+# FreeRTOS-Plus-TCP with the network interface for the Ethernet controller (LAN9118) of the machine.
+add_library(freertos_n STATIC
+    "${KERNEL}/tasks.c" "${KERNEL}/queue.c" "${KERNEL}/list.c" "${KERNEL}/timers.c"
+    "${KERNEL}/event_groups.c" "${KERNEL}/stream_buffer.c"
+    "${KERNEL}/portable/GCC/ARM_CM3/port.c" "${KERNEL}/portable/MemMang/heap_4.c")
+target_include_directories(freertos_n PUBLIC
+    "${CMAKE_CURRENT_SOURCE_DIR}/config_n" "${CMAKE_CURRENT_SOURCE_DIR}/src" "${KERNEL}/include"
+    "${KERNEL}/portable/GCC/ARM_CM3")
+target_compile_options(freertos_n PRIVATE -w)
+
+set(TCP "${CMAKE_CURRENT_SOURCE_DIR}/FreeRTOS-Plus-TCP/source")
+set(NIC "${TCP}/portable/NetworkInterface/MPS2_AN385")
+file(GLOB TCP_SOURCES "${TCP}/*.c")
+add_library(plustcp STATIC ${TCP_SOURCES}
+    "${TCP}/portable/BufferManagement/BufferAllocation_2.c"
+    "${NIC}/NetworkInterface.c" "${NIC}/ether_lan9118/smsc9220_eth_drv.c")
+target_include_directories(plustcp PUBLIC "${TCP}/include" "${TCP}/portable/Compiler/GCC"
+    "${TCP}/portable/NetworkInterface/include" "${NIC}" "${NIC}/ether_lan9118")
+target_link_libraries(plustcp PUBLIC freertos_n)
+target_compile_options(plustcp PRIVATE -w)
+
+add_library(net_rt STATIC src/net_rt.c)
+target_include_directories(net_rt PUBLIC src)
+target_link_libraries(net_rt PUBLIC plustcp PRIVATE rt_n project_warnings)
+
+# The same file with the interrupt of the controller left at priority 0, for net_irq_priority.
+add_library(net_rt_irq0 STATIC src/net_rt.c)
+target_include_directories(net_rt_irq0 PUBLIC src)
+target_compile_definitions(net_rt_irq0 PRIVATE NET_IRQ_PRIORITY=0)
+target_link_libraries(net_rt_irq0 PUBLIC plustcp PRIVATE rt_n project_warnings)
+
+add_library(rt_n STATIC src/rt.c)
+target_include_directories(rt_n PUBLIC src)
+target_link_libraries(rt_n PUBLIC freertos_n platform PRIVATE project_warnings)
+
 # The same jobs on the bare processor, without the kernel: only the platform layer and the start-up code.
 add_executable(superloop demos/superloop.c src/startup_rtos.c)
 target_link_libraries(superloop PRIVATE platform firmware_link project_warnings)
@@ -338,3 +388,55 @@ if(CMAKE_C_FLAGS MATCHES "mfloat-abi=hard")
     add_demo_with(rt_f fpu_cost_on demos/fpu_cost.c)
     target_compile_definitions(fpu_cost_on PRIVATE USE_FPU=1)
 endif()
+
+# The networking programs: QEMU adds a LAN9118 controller on its user mode network, and the programs
+# have the start-up file with the vector of the Ethernet interrupt.
+set(NET_RT_LIB net_rt)
+function(add_net_exe name)
+    add_executable(${name} ${ARGN} src/startup_net.c src/static_mem.c)
+    target_link_libraries(${name} PRIVATE rt_n ${NET_RT_LIB} firmware_link project_warnings)
+    target_compile_options(${name} PRIVATE -fno-tree-loop-distribute-patterns)
+    target_link_options(${name} PRIVATE "-Wl,-Map=$<TARGET_FILE:${name}>.map")
+    add_custom_command(TARGET ${name} POST_BUILD
+        COMMAND arm-none-eabi-size $<TARGET_FILE:${name}> VERBATIM)
+endfunction()
+
+# A program that needs only the network of QEMU.
+function(add_net_demo name)
+    add_net_exe(${name} ${ARGN})
+    add_test(NAME ${name} COMMAND qemu-system-arm -machine mps2-an386 -nographic -icount shift=5,sleep=off
+        -semihosting-config enable=on,target=native -nic user,model=lan9118 -kernel $<TARGET_FILE:${name}>)
+    set_tests_properties(${name} PROPERTIES TIMEOUT 60)
+endfunction()
+
+# A program that needs the server of the host: tools/net_run.sh starts the server and QEMU.
+function(add_net_demo_with_server name)
+    add_net_exe(${name} ${ARGN})
+    add_test(NAME ${name} COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tools/net_run.sh $<TARGET_FILE:${name}>)
+    set_tests_properties(${name} PROPERTIES TIMEOUT 60)
+endfunction()
+
+add_net_demo(net_ping demos/net_ping.c)
+add_net_demo_with_server(net_sockets demos/net_sockets.c)
+add_net_demo(net_starve demos/net_starve.c)
+
+# net_ping with the priority of the interrupt of the controller left at 0. The kernel stops the
+# program at its first check of the priority, and the test expects that.
+set(NET_RT_LIB net_rt_irq0)
+add_net_exe(net_irq_priority demos/net_ping.c)
+set(NET_RT_LIB net_rt)
+add_test(NAME net_irq_priority COMMAND qemu-system-arm -machine mps2-an386 -nographic -icount shift=5,sleep=off
+    -semihosting-config enable=on,target=native -nic user,model=lan9118 -kernel $<TARGET_FILE:net_irq_priority>)
+set_tests_properties(net_irq_priority PROPERTIES TIMEOUT 60 PASS_REGULAR_EXPRESSION "assert")
+
+# The idle hook that sleeps: with the tick running and with tickless idle.
+function(add_idle_demo name rtlib mode)
+    add_demo_with(${rtlib} ${name} demos/idle_sleep.c)
+    target_compile_definitions(${name} PRIVATE IDLE_MODE=${mode})
+endfunction()
+
+add_idle_demo(idle_spin rt_w 0)
+add_idle_demo(idle_wfi rt_w 1)
+add_idle_demo(idle_wfe rt_w 2)
+add_idle_demo(idle_tickless_spin rt_wl 0)
+add_idle_demo(idle_tickless_wfi rt_wl 1)

@@ -5,7 +5,7 @@ Every listing in the book is a file of this repository or a range of lines of on
 what the program printed in a run of this repository.
 
 The programs run on the Cortex-M4 of the QEMU machine `mps2-an386` with a virtual clock that follows the
-instructions that execute, so the numbers are the same in every run. The kernel is FreeRTOS V11.3.3, in the
+instructions that execute, so the numbers are the same in every run. The one exception is the timing of `net_sockets`, which talks to a server on the host and so depends on the real time of the host. The kernel is FreeRTOS V11.3.3, in the
 subset that the examples build. The host tests of Chapter 20 run on the build machine with the POSIX port.
 
 ## Quick start
@@ -15,7 +15,7 @@ git clone https://github.com/riscyriscy/freertos-handbook
 cd freertos-handbook/examples/freertos
 cmake --preset m4
 cmake --build --preset m4
-ctest --preset m4                 # 50 programs in QEMU
+ctest --preset m4                 # 59 programs in QEMU
 ```
 
 The four floating point programs of Chapter 13 need the hard float toolchain file and have their own preset:
@@ -32,14 +32,15 @@ QEMU 8.2.2, CMake 3.28.3, Ninja 1.11.1, gcc 13.3.0, clang-format 18.1.3, Python 
 |---|---|
 | `examples/freertos/` | The programs, the kernel, the configurations, the helper library and the scripts of the book. See its README |
 | `examples/freertos/crash/` | The bootloader and the application of the crash record (Chapter 23) |
-| `examples/freertos/skeleton/` | The skeleton of an application with three tasks, its handlers and `app_config.h` (Chapter 24) |
+| `examples/freertos/skeleton/` | The skeleton of an application with three tasks, its handlers and `app_config.h` (Chapter 25) |
+| `examples/freertos/FreeRTOS-Plus-TCP/` | The network stack of Chapter 24, version 4.4.2, with the files that the networking examples build. `VERSION.txt` names the tag and the commit |
 | `examples/watchdog/` | The watchdog programs and the reset reason module (Chapter 23). `examples/run.sh` builds and runs one of them |
 | `platform/` | The board support: `platform.h`, an `arm-m4` implementation with start-up code and a linker script, and a `host` implementation |
 | `cmake/` | The toolchain files for the soft float and the hard float builds, and the build helpers |
 | `ruff.toml`, `.clang-format` | The settings of the Python lint and of the C format |
 
-The kernel in `examples/freertos/FreeRTOS-Kernel` is third party code under the MIT licence of its authors. The
-file `VERSION.txt` there names the tag and the commit.
+The kernel in `examples/freertos/FreeRTOS-Kernel` and the network stack in `examples/freertos/FreeRTOS-Plus-TCP` are
+third party code under the MIT licence of their authors. The file `VERSION.txt` in each names the tag and the commit.
 
 ## Licence
 
