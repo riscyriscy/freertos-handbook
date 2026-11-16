@@ -277,6 +277,16 @@ add_skeleton(skeleton_stack 2 "fatal: stack overflow")
 add_skeleton(skeleton_assert 3 "fatal: configASSERT")
 add_skeleton(skeleton_fault 4 "fatal: processor fault")
 
+# The log task: the queue, the task and the sinks, as a library, and two programs that use it.
+add_library(logger STATIC src/log.c src/log_file.c)
+target_include_directories(logger PUBLIC src)
+target_link_libraries(logger PUBLIC freertos platform PRIVATE project_warnings)
+add_demo_with(rt log_demo demos/log_demo.c)
+target_link_libraries(log_demo PRIVATE logger)
+target_compile_definitions(log_demo PRIVATE LOG_DEBUG_ENABLED=1)
+add_demo_with(rt log_file_demo demos/log_file_demo.c)
+target_link_libraries(log_file_demo PRIVATE logger)
+
 # The same jobs on the bare processor, without the kernel: only the platform layer and the start-up code.
 add_executable(superloop demos/superloop.c src/startup_rtos.c)
 target_link_libraries(superloop PRIVATE platform firmware_link project_warnings)

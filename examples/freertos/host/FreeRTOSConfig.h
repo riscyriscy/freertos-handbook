@@ -43,11 +43,14 @@ void host_assert_failed(const char *file, int line);
         }                                                                                          \
     } while (0)
 
-#define INCLUDE_vTaskDelete            1
-#define INCLUDE_vTaskSuspend           1
-#define INCLUDE_vTaskDelay             1
-#define INCLUDE_xTaskDelayUntil        1
-#define INCLUDE_vTaskPrioritySet       1
-#define INCLUDE_xTimerPendFunctionCall 1
+#define INCLUDE_vTaskDelete                 1
+#define INCLUDE_vTaskSuspend                1
+#define INCLUDE_vTaskDelay                  1
+#define INCLUDE_xTaskDelayUntil             1
+#define INCLUDE_vTaskPrioritySet            1
+#define INCLUDE_xTimerPendFunctionCall      1
+#define INCLUDE_xTaskGetSchedulerState      1
+#define INCLUDE_pcTaskGetName               1
+#define INCLUDE_uxTaskGetStackHighWaterMark 1
 
 #endif

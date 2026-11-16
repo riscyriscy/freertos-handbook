@@ -26,8 +26,13 @@ for src in "${kernel[@]}"; do
     objects+=("$obj")
 done
 
-for test in itmm_test; do
-    gcc "${flags[@]}" -Wall -Wextra -Wshadow "${inc[@]}" "$here/$test.c" "$itmm" "${objects[@]}" \
-        -lpthread -o "$out/$test"
+plat=$ex/../../platform
+for test in itmm_test log_test; do
+    case $test in
+    itmm_test) sources=("$itmm") ;;
+    log_test) sources=("$ex/src/log.c" "$ex/src/log_file.c" "$plat/host/platform_host.c") ;;
+    esac
+    gcc "${flags[@]}" -Wall -Wextra -Wshadow "${inc[@]}" -I"$plat/include" "$here/$test.c" "${sources[@]}" \
+        "${objects[@]}" -lpthread -o "$out/$test"
     "$out/$test"
 done
