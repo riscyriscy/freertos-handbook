@@ -51,7 +51,7 @@ enum reset_reason rr_init(void)
 const char *rr_name(enum reset_reason reason)
 {
     static const char *const names[] = {"power-on", "unplanned (watchdog, lock-up or brown-out)",
-                                        "software request", "fault"};
+                                        "requested", "crash"};
     return names[reason];
 }
 
