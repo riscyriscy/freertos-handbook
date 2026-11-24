@@ -241,7 +241,6 @@ add_demo_i(internals demos/internals.c)
 add_demo(switch_cost demos/switch_cost.c)
 add_demo_t(trace_demo demos/trace_demo.c)
 add_demo(gateway demos/gateway.c)
-add_demo(prio_layout demos/prio_layout.c)
 add_demo(tickless_off demos/tickless.c)
 add_demo_l(tickless_on demos/tickless.c)
 add_demo_s(objects demos/objects.c)
@@ -489,3 +488,94 @@ add_idle_demo(idle_wfi rt_w 1)
 add_idle_demo(idle_wfe rt_w 2)
 add_idle_demo(idle_tickless_spin rt_wl 0)
 add_idle_demo(idle_tickless_wfi rt_wl 1)
+
+# The interrupt priorities of the kernel: the bits of the controller, PendSV and SysTick, BASEPRI.
+add_demo(irq_priority demos/irq_priority.c)
+
+# Every task stops for a shutdown, and for a change of the clock: the system task asks and the tasks answer.
+add_demo(shutdown_sync demos/shutdown_sync.c)
+add_demo(shutdown_late demos/shutdown_sync.c)
+target_compile_definitions(shutdown_late PRIVATE COMMS_MS=300u)
+add_demo(clock_boost demos/clock_boost.c)
+add_demo(clock_unsynced demos/clock_boost.c)
+target_compile_definitions(clock_unsynced PRIVATE COORDINATE=0)
+
+# Blocks of fixed size that tasks share, taken from a pool and given back, with no malloc and no free.
+add_demo(pool_cost demos/pool_cost.c src/block_pool.c)
+foreach(blocks 3 2 1)
+    add_demo(pool_share_${blocks} demos/pool_share.c src/block_pool.c)
+    target_compile_definitions(pool_share_${blocks} PRIVATE POOL_BLOCKS=${blocks}u)
+endforeach()
+add_demo(ring_spsc demos/ring_spsc.c)
+
+# The kernel with the configuration of config_c2 and the CMSIS-RTOS2 layer of CMSIS-FreeRTOS
+# (Chapter 2). third_party/cmsis holds the files of CMSIS_6 and CMSIS-FreeRTOS that it needs.
+set(CMSIS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/cmsis")
+add_library(freertos_c2 STATIC
+    "${KERNEL}/tasks.c" "${KERNEL}/queue.c" "${KERNEL}/list.c" "${KERNEL}/timers.c"
+    "${KERNEL}/event_groups.c" "${KERNEL}/stream_buffer.c"
+    "${KERNEL}/portable/GCC/ARM_CM3/port.c" "${KERNEL}/portable/MemMang/heap_4.c"
+    "${CMSIS}/FreeRTOS/Source/cmsis_os2.c" "${CMSIS}/RTOS2/Source/os_systick.c"
+    config_c2/system_mps2.c)
+target_include_directories(freertos_c2 PUBLIC
+    "${CMAKE_CURRENT_SOURCE_DIR}/config_c2" "${KERNEL}/include" "${KERNEL}/portable/GCC/ARM_CM3"
+    "${CMSIS}/FreeRTOS/Include" "${CMSIS}/RTOS2/Include" "${CMSIS}/Core/Include")
+target_compile_options(freertos_c2 PRIVATE -w)
+# _RTE_ makes the CMSIS files read RTE_Components.h, which names the device header.
+target_compile_definitions(freertos_c2 PUBLIC _RTE_)
+add_library(rt_c2 STATIC src/rt.c)
+target_include_directories(rt_c2 PUBLIC src)
+target_link_libraries(rt_c2 PUBLIC freertos_c2 platform PRIVATE project_warnings)
+add_demo_with(rt_c2 os2_demo demos/os2_demo.c)
+
+# The kernel with the port ARM_CM3_MPU and the MPU wrappers of version 2 (Chapter 22), and the
+# memory map of config_mpu/link_mpu.ld, which places the code and the data of the kernel in
+# regions that only privileged code may use.
+add_library(freertos_mpu STATIC
+    "${KERNEL}/tasks.c" "${KERNEL}/queue.c" "${KERNEL}/list.c" "${KERNEL}/timers.c"
+    "${KERNEL}/event_groups.c" "${KERNEL}/stream_buffer.c"
+    "${KERNEL}/portable/GCC/ARM_CM3_MPU/port.c"
+    "${KERNEL}/portable/GCC/ARM_CM3_MPU/mpu_wrappers_v2_asm.c"
+    "${KERNEL}/portable/Common/mpu_wrappers_v2.c" "${KERNEL}/portable/MemMang/heap_4.c")
+target_include_directories(freertos_mpu PUBLIC
+    "${CMAKE_CURRENT_SOURCE_DIR}/config_mpu" "${KERNEL}/include" "${KERNEL}/portable/GCC/ARM_CM3_MPU")
+target_compile_options(freertos_mpu PRIVATE -w)
+add_library(rt_mpu STATIC src/rt.c)
+target_include_directories(rt_mpu PUBLIC src)
+target_link_libraries(rt_mpu PUBLIC freertos_mpu platform PRIVATE project_warnings)
+add_executable(mpu_demo demos/mpu_demo.c src/startup_rtos.c)
+target_link_libraries(mpu_demo PRIVATE rt_mpu project_warnings)
+target_compile_options(mpu_demo PRIVATE -fno-tree-loop-distribute-patterns)
+target_link_options(mpu_demo PRIVATE -T${CMAKE_CURRENT_SOURCE_DIR}/config_mpu/link_mpu.ld
+    "-Wl,-Map=$<TARGET_FILE:mpu_demo>.map")
+set_property(TARGET mpu_demo APPEND PROPERTY LINK_DEPENDS
+    ${CMAKE_CURRENT_SOURCE_DIR}/config_mpu/link_mpu.ld)
+add_custom_command(TARGET mpu_demo POST_BUILD COMMAND arm-none-eabi-size $<TARGET_FILE:mpu_demo> VERBATIM)
+add_test(NAME mpu_demo COMMAND mpu_demo)
+set_tests_properties(mpu_demo PROPERTIES TIMEOUT 60)
+
+# The SMP example (Chapter 3): the kernel with the port ARM_CM33_NTZ on the two Cortex-M33 cores
+# of the QEMU machine mps2-an521. Every file is compiled for the Cortex-M33 here, including rt.c
+# and the semihosting code of the platform layer.
+add_executable(smp_demo smp/smp_demo.c smp/smp_platform.c smp/startup_an521.c src/rt.c
+    "${REPO}/platform/arm-m4/platform_semihost.c"
+    "${KERNEL}/tasks.c" "${KERNEL}/queue.c" "${KERNEL}/list.c" "${KERNEL}/timers.c"
+    "${KERNEL}/event_groups.c" "${KERNEL}/stream_buffer.c" "${KERNEL}/portable/MemMang/heap_4.c"
+    "${KERNEL}/portable/GCC/ARM_CM33_NTZ/non_secure/port.c"
+    "${KERNEL}/portable/GCC/ARM_CM33_NTZ/non_secure/portasm.c")
+target_include_directories(smp_demo PRIVATE smp src "${REPO}/platform/include" "${KERNEL}/include"
+    "${KERNEL}/portable/GCC/ARM_CM33_NTZ/non_secure")
+target_compile_options(smp_demo PRIVATE -mcpu=cortex-m33 -fno-tree-loop-distribute-patterns)
+set_source_files_properties(
+    "${KERNEL}/tasks.c" "${KERNEL}/queue.c" "${KERNEL}/list.c" "${KERNEL}/timers.c"
+    "${KERNEL}/event_groups.c" "${KERNEL}/stream_buffer.c" "${KERNEL}/portable/MemMang/heap_4.c"
+    "${KERNEL}/portable/GCC/ARM_CM33_NTZ/non_secure/port.c"
+    "${KERNEL}/portable/GCC/ARM_CM33_NTZ/non_secure/portasm.c"
+    TARGET_DIRECTORY smp_demo PROPERTIES COMPILE_OPTIONS -w)
+target_link_options(smp_demo PRIVATE -mcpu=cortex-m33 -T${CMAKE_CURRENT_SOURCE_DIR}/smp/link_an521.ld
+    "-Wl,-Map=$<TARGET_FILE:smp_demo>.map")
+set_property(TARGET smp_demo APPEND PROPERTY LINK_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/smp/link_an521.ld)
+add_custom_command(TARGET smp_demo POST_BUILD COMMAND arm-none-eabi-size $<TARGET_FILE:smp_demo> VERBATIM)
+add_test(NAME smp_demo COMMAND qemu-system-arm -machine mps2-an521 -nographic -icount shift=5,sleep=off
+    -semihosting-config enable=on,target=native -kernel $<TARGET_FILE:smp_demo>)
+set_tests_properties(smp_demo PROPERTIES TIMEOUT 60)

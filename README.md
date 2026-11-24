@@ -4,7 +4,7 @@ Source code of the examples of "The Embedded FreeRTOS Handbook" (C. Paul Gordon,
 Every listing in the book is a file of this repository or a range of lines of one, and every output in the book is
 what the program printed in a run of this repository.
 
-The programs run on the Cortex-M4 of the QEMU machine `mps2-an386` with a virtual clock that follows the
+The programs run on the Cortex-M4 of the QEMU machine `mps2-an386`, and `smp_demo` on the two Cortex-M33 cores of the machine `mps2-an521`, with a virtual clock that follows the
 instructions that execute, so the numbers are the same in every run. The one exception is the timing of `net_sockets`, which talks to a server on the host and so depends on the real time of the host. The kernel is FreeRTOS V11.3.3, in the
 subset that the examples build. The host tests of Chapter 20 run on the build machine with the POSIX port.
 
@@ -15,7 +15,7 @@ git clone https://github.com/riscyriscy/freertos-handbook
 cd freertos-handbook/examples/freertos
 cmake --preset m4
 cmake --build --preset m4
-ctest --preset m4                 # 64 programs in QEMU
+ctest --preset m4                 # 77 programs in QEMU
 ```
 
 The four floating point programs of Chapter 13 need the hard float toolchain file and have their own preset:

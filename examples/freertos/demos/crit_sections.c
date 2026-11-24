@@ -46,8 +46,8 @@ static void report(const char *what)
 }
 
 /* The tick count while the processor spends 3.2 ms in a critical section and in a suspended
-   scheduler. SysTick has priority 224, so a critical section masks it, and its pending request
-   is a single bit. */
+   scheduler. SysTick has the lowest priority, so a critical section masks it, and its pending
+   request is a single bit. */
 static void ticks_lost(void)
 {
     for (int mode = 1; mode <= 2; mode++) {

@@ -2,7 +2,7 @@
 #define FREERTOS_CONFIG_H
 
 /* The kernel configuration of the examples of the handbook. The target is the Cortex-M4 of
-   the QEMU machine mps2-an386, which runs the system clock at 25 MHz and has three priority bits.
+   the QEMU machine mps2-an386 at 25 MHz, configured as for a chip with three priority bits.
  */
 
 #include <stdint.h>
@@ -49,9 +49,9 @@ extern void rt_assert_failed(const char *file, int line);
 #define configUSE_EVENT_GROUPS   1
 #define configUSE_STREAM_BUFFERS 1
 
-/* Interrupt priorities. The Cortex-M4 of the machine implements the top three bits of a priority
-   byte. The kernel runs at the lowest priority. Interrupts that call the FromISR functions must not
-   be more urgent than configMAX_SYSCALL_INTERRUPT_PRIORITY. */
+/* Interrupt priorities, written for a chip that implements the top three bits of a priority byte
+   (the emulator keeps all eight). The kernel runs at the lowest priority. Interrupts that call the
+   FromISR functions must not be more urgent than configMAX_SYSCALL_INTERRUPT_PRIORITY. */
 #define configPRIO_BITS                              3
 #define configLIBRARY_LOWEST_INTERRUPT_PRIORITY      7
 #define configLIBRARY_MAX_SYSCALL_INTERRUPT_PRIORITY 5
