@@ -284,6 +284,8 @@ target_link_libraries(logger PUBLIC freertos platform PRIVATE project_warnings)
 add_demo_with(rt log_demo demos/log_demo.c)
 target_link_libraries(log_demo PRIVATE logger)
 target_compile_definitions(log_demo PRIVATE LOG_DEBUG_ENABLED=1)
+add_demo_with(rt log_direct demos/log_direct.c)
+target_link_libraries(log_direct PRIVATE logger)
 add_demo_with(rt log_file_demo demos/log_file_demo.c)
 target_link_libraries(log_file_demo PRIVATE logger)
 
@@ -301,7 +303,7 @@ foreach(scheme w wl)
     target_link_libraries(rt_${scheme} PUBLIC freertos_${scheme} platform PRIVATE project_warnings)
 endforeach()
 
-# The kernel with a tick count that starts 50 ticks below the wrap (config_o), for tick_wrap.
+# The kernel with a tick count that starts 50 ticks below the wrap (config_o), for tick_wrap and timeout_budget.
 add_library(freertos_o STATIC
     "${KERNEL}/tasks.c" "${KERNEL}/queue.c" "${KERNEL}/list.c" "${KERNEL}/timers.c"
     "${KERNEL}/event_groups.c" "${KERNEL}/stream_buffer.c"
@@ -313,6 +315,7 @@ add_library(rt_o STATIC src/rt.c)
 target_include_directories(rt_o PUBLIC src)
 target_link_libraries(rt_o PUBLIC freertos_o platform PRIVATE project_warnings)
 add_demo_with(rt_o tick_wrap demos/tick_wrap.c)
+add_demo_with(rt_o timeout_budget demos/timeout_budget.c)
 
 # The kernel with thread local storage pointers and a block of C library state in every task (config_r).
 add_library(freertos_r STATIC

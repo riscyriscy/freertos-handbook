@@ -12,6 +12,7 @@ static void Default_Handler(void)
 }
 
 /* The examples define these. A handler that is not defined stays in a loop. */
+void NMI_Handler(void) __attribute__((weak, alias("Default_Handler")));
 void HardFault_Handler(void) __attribute__((weak, alias("Default_Handler")));
 void SysTick_Handler(void) __attribute__((weak, alias("Default_Handler")));
 
@@ -33,7 +34,7 @@ typedef void (*vector_t)(void);
 __attribute__((section(".isr_vector"), used)) const vector_t vector_table[16] = {
     (vector_t)&_estack,
     Reset_Handler,
-    Default_Handler, /* NMI */
+    NMI_Handler,
     HardFault_Handler,
     Default_Handler,
     Default_Handler,

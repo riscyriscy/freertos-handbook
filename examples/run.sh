@@ -4,6 +4,7 @@
 # Sources ending in .cpp are compiled with the C++ compiler. Set OUT=<file> to keep the image, and
 # STARTUP=<file> and LD_SCRIPT=<file> to replace the start-up code and the linker script of the target.
 # PLAT_OPTS="<options>" adds compiler options to the start-up and platform files, for example -g.
+# QEMU_OPTS="<options>" adds options to the QEMU command line of a target run, for example -icount shift=5,sleep=off.
 set -eu
 
 target=${1:?usage: run.sh <host|m4> [compiler options] <sources>}
@@ -48,6 +49,6 @@ done
 if [ "$target" = host ]; then
     "$out"
 else
-    qemu-system-arm -machine mps2-an386 -nographic -semihosting-config enable=on,target=native \
+    qemu-system-arm -machine mps2-an386 ${QEMU_OPTS:-} -nographic -semihosting-config enable=on,target=native \
         -kernel "$out" < /dev/null 2>&1
 fi

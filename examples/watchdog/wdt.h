@@ -11,9 +11,10 @@ void wdt_start(uint32_t load);
 void wdt_feed(void);
 
 /* Progress flags: the watchdog is fed only when every required part of the program has reported
-   since the last feed. wdt_service is called from the main loop, and each task calls
-   wdt_progress(bit). */
+   since the last feed. wdt_service is called from one place, and each task or interrupt calls
+   wdt_progress(bit). Both are safe against a preemption in the middle of the update. */
 void wdt_progress(unsigned bit);
 void wdt_service(uint32_t required);
+uint32_t wdt_reported(void); /* the bits reported since the last feed, for a test or a log */
 
 #endif

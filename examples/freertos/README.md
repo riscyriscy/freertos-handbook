@@ -12,7 +12,7 @@ the presets `m4`, `m4f` and `m4-stack`, as the README of the repository shows.
 | `smp/` | The program with two cores of Chapter 3 for the machine `mps2-an521`: configuration, start-up file with a vector table for each core, linker script and the platform functions of the SMP port |
 | `third_party/cmsis/` | The files of CMSIS_6 v6.1.0 and CMSIS-FreeRTOS (commit 6173e92) that the CMSIS-RTOS2 layer of Chapter 2 needs, with their licences and `VERSIONS.txt` |
 | `FreeRTOS-Plus-TCP/` | The network stack of Chapter 24 with the network interface for the LAN9118 of the QEMU machine, the buffer managers and the headers |
-| `tools/` | `net_run.sh` and `net_server.py` (a networking program against a server on the host), `rta.py` (response times), `stack_depth.py` (stack depth from the call graph), `trace_run.sh` and `trace_decode.py` (the trace), `heap_sizes.sh` (code size of the memory managers) and `static_check.sh` |
+| `tools/` | `net_run.sh` and `net_server.py` (a networking program against a server on the host), `rta.py` (response times), `stack_depth.py` (stack depth from the call graph), `rtos_tasks.py` and `rtos_tasks.gdb` (the tasks of a stopped target in gdb), `trace_run.sh` and `trace_decode.py` (the trace), `heap_sizes.sh` (code size of the memory managers) and `static_check.sh` |
 | `host/` | The tests of ITMM on the host with the POSIX port: configuration, harness, tests and `build.sh` |
 | `skeleton/` | A skeleton application: three tasks, ITMM, the handlers of the kernel and of the processor faults, and `app_config.h` with every priority, stack size and name |
 | `crash/` | The bootloader and application with a crash record that survives a reset |
