@@ -17,7 +17,14 @@ if(CMAKE_CROSSCOMPILING)
     target_link_options(firmware_link INTERFACE -T${CMAKE_CURRENT_SOURCE_DIR}/arm-m4/link.ld)
     set_property(TARGET firmware_link APPEND PROPERTY INTERFACE_LINK_DEPENDS
                  ${CMAKE_CURRENT_SOURCE_DIR}/arm-m4/link.ld)
+
+    # The same with a larger memory map, for the programs that keep a TLS library in RAM.
+    add_library(firmware_link_big INTERFACE)
+    target_link_options(firmware_link_big INTERFACE -T${CMAKE_CURRENT_SOURCE_DIR}/arm-m4/link_q.ld)
+    set_property(TARGET firmware_link_big APPEND PROPERTY INTERFACE_LINK_DEPENDS
+                 ${CMAKE_CURRENT_SOURCE_DIR}/arm-m4/link_q.ld)
 else()
     target_sources(platform PRIVATE host/platform_host.c)
     add_library(firmware_link INTERFACE)
+    add_library(firmware_link_big INTERFACE)
 endif()

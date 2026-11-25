@@ -1,0 +1,2 @@
+coreMQTT 5.0.2 (github.com/FreeRTOS/coreMQTT, tag v5.0.2): the source/ directory and the LICENSE file, copied unchanged.
+coreMQTT is under the MIT License. The settings are in config_q/core_mqtt_config.h.

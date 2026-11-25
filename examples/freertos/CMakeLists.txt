@@ -480,6 +480,78 @@ add_test(NAME net_irq_priority COMMAND qemu-system-arm -machine mps2-an386 -nogr
     -semihosting-config enable=on,target=native -nic user,model=lan9118 -kernel $<TARGET_FILE:net_irq_priority>)
 set_tests_properties(net_irq_priority PROPERTIES TIMEOUT 60 PASS_REGULAR_EXPRESSION "assert")
 
+# MQTT over TLS: coreMQTT 5.0.2 and Mbed TLS 3.6.8 above FreeRTOS-Plus-TCP. The programs need openssl
+# to make the certificates and mosquitto for the broker, and are left out when either is missing.
+find_program(OPENSSL_EXE openssl)
+find_program(MOSQUITTO_EXE mosquitto)
+if(OPENSSL_EXE AND MOSQUITTO_EXE)
+    set(MQTT_CERT_DIR "${CMAKE_CURRENT_BINARY_DIR}/mqtt_certs")
+    add_custom_command(OUTPUT "${MQTT_CERT_DIR}/mqtt_certs.h"
+        COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/tools/mqtt_certs.sh" "${MQTT_CERT_DIR}"
+        DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/tools/mqtt_certs.sh" VERBATIM)
+    add_custom_target(mqtt_certs DEPENDS "${MQTT_CERT_DIR}/mqtt_certs.h")
+
+    # The kernel, the stack and the helpers once more, with the larger heap of config_q.
+    add_library(freertos_q STATIC
+        "${KERNEL}/tasks.c" "${KERNEL}/queue.c" "${KERNEL}/list.c" "${KERNEL}/timers.c"
+        "${KERNEL}/event_groups.c" "${KERNEL}/stream_buffer.c"
+        "${KERNEL}/portable/GCC/ARM_CM3/port.c" "${KERNEL}/portable/MemMang/heap_4.c")
+    target_include_directories(freertos_q PUBLIC
+        "${CMAKE_CURRENT_SOURCE_DIR}/config_q" "${CMAKE_CURRENT_SOURCE_DIR}/src" "${KERNEL}/include"
+        "${KERNEL}/portable/GCC/ARM_CM3")
+    target_compile_options(freertos_q PRIVATE -w)
+    add_library(plustcp_q STATIC ${TCP_SOURCES}
+        "${TCP}/portable/BufferManagement/BufferAllocation_2.c"
+        "${NIC}/NetworkInterface.c" "${NIC}/ether_lan9118/smsc9220_eth_drv.c")
+    target_include_directories(plustcp_q PUBLIC "${TCP}/include" "${TCP}/portable/Compiler/GCC"
+        "${TCP}/portable/NetworkInterface/include" "${NIC}" "${NIC}/ether_lan9118")
+    target_link_libraries(plustcp_q PUBLIC freertos_q)
+    target_compile_options(plustcp_q PRIVATE -w)
+    add_library(rt_q STATIC src/rt.c)
+    target_include_directories(rt_q PUBLIC src)
+    target_link_libraries(rt_q PUBLIC freertos_q platform PRIVATE project_warnings)
+    add_library(net_rt_q STATIC src/net_rt.c)
+    target_include_directories(net_rt_q PUBLIC src)
+    target_link_libraries(net_rt_q PUBLIC plustcp_q PRIVATE rt_q project_warnings)
+
+    # coreMQTT: the library, with the settings in config_q/core_mqtt_config.h.
+    set(MQTT_SRC "${CMAKE_CURRENT_SOURCE_DIR}/third_party/coreMQTT/source")
+    file(GLOB MQTT_SOURCES "${MQTT_SRC}/*.c")
+    add_library(coremqtt STATIC ${MQTT_SOURCES})
+    target_include_directories(coremqtt PUBLIC "${MQTT_SRC}/include" "${MQTT_SRC}/interface"
+        "${CMAKE_CURRENT_SOURCE_DIR}/config_q")
+    target_compile_options(coremqtt PRIVATE -w)
+
+    # Mbed TLS twice: with record buffers of 4096 bytes, and with the library default of 16384.
+    set(MBED "${CMAKE_CURRENT_SOURCE_DIR}/third_party/mbedtls")
+    file(GLOB MBED_SOURCES "${MBED}/library/*.c")
+    foreach(variant IN ITEMS 4k=4096 16k=16384)
+        string(REPLACE "=" ";" parts ${variant})
+        list(GET parts 0 suffix)
+        list(GET parts 1 bytes)
+        add_library(mbedtls_${suffix} STATIC ${MBED_SOURCES})
+        target_include_directories(mbedtls_${suffix} PUBLIC "${MBED}/include"
+            "${CMAKE_CURRENT_SOURCE_DIR}/config_q")
+        target_compile_definitions(mbedtls_${suffix} PUBLIC
+            "MBEDTLS_CONFIG_FILE=\"mbedtls_config_q.h\"" TLS_BUFFER_BYTES=${bytes})
+        target_compile_options(mbedtls_${suffix} PRIVATE -w)
+
+        add_executable(mqtt_tls_${suffix} demos/mqtt_tls.c src/tls_net.c src/startup_net.c
+            src/static_mem.c)
+        add_dependencies(mqtt_tls_${suffix} mqtt_certs)
+        target_include_directories(mqtt_tls_${suffix} PRIVATE "${MQTT_CERT_DIR}")
+        target_link_libraries(mqtt_tls_${suffix} PRIVATE rt_q net_rt_q coremqtt mbedtls_${suffix}
+            firmware_link_big project_warnings)
+        target_compile_options(mqtt_tls_${suffix} PRIVATE -fno-tree-loop-distribute-patterns)
+        target_link_options(mqtt_tls_${suffix} PRIVATE "-Wl,-Map=$<TARGET_FILE:mqtt_tls_${suffix}>.map")
+        add_custom_command(TARGET mqtt_tls_${suffix} POST_BUILD
+            COMMAND arm-none-eabi-size $<TARGET_FILE:mqtt_tls_${suffix}> VERBATIM)
+        add_test(NAME mqtt_tls_${suffix} COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tools/mqtt_run.sh
+            $<TARGET_FILE:mqtt_tls_${suffix}> "${MQTT_CERT_DIR}")
+        set_tests_properties(mqtt_tls_${suffix} PROPERTIES TIMEOUT 120 RESOURCE_LOCK mqtt_broker)
+    endforeach()
+endif()
+
 # The idle hook that sleeps: with the tick running and with tickless idle.
 function(add_idle_demo name rtlib mode)
     add_demo_with(${rtlib} ${name} demos/idle_sleep.c)

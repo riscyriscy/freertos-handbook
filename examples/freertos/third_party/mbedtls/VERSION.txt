@@ -1,0 +1,3 @@
+Mbed TLS 3.6.8 (github.com/Mbed-TLS/mbedtls, tag mbedtls-3.6.8, long-term support branch).
+The library/ and include/ directories and the LICENSE file are copied unchanged. The settings are in config_q/mbedtls_config_q.h.
+Mbed TLS is under the Apache License 2.0 (or GPL 2.0 or later, at your choice).

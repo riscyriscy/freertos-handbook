@@ -15,13 +15,13 @@ git clone https://github.com/riscyriscy/freertos-handbook
 cd freertos-handbook/examples/freertos
 cmake --preset m4
 cmake --build --preset m4
-ctest --preset m4                 # 79 programs in QEMU
+ctest --preset m4                 # 81 programs in QEMU
 ```
 
 The four floating point programs of Chapter 13 need the hard float toolchain file and have their own preset:
 `cmake --preset m4f`, `cmake --build --preset m4f` and `ctest --preset m4f`. The preset `m4-stack` builds the
 programs with the files that `tools/stack_depth.py` reads. The host tests run with
-`bash host/build.sh`, and `tools/static_check.sh` checks the format and the warnings of every C and Python file.
+`bash host/build.sh`, and the power cut test of littlefs with `bash host/lfs_run.sh`. The two MQTT over TLS programs need `mosquitto` and `openssl` on the host, and the build leaves them out when either is missing. `tools/static_check.sh` checks the format and the warnings of every C and Python file.
 
 The tools and versions that checked the examples are in appendix E of the book: arm-none-eabi-gcc 13.2.1,
 QEMU 8.2.2, CMake 3.28.3, Ninja 1.11.1, gcc 13.3.0, clang-format 18.1.3, Python 3.13 and Ruff 0.16.9.
