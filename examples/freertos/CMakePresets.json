@@ -58,7 +58,8 @@
       "configurePreset": "m4-stack",
       "targets": [
         "gateway",
-        "stackcheck"
+        "stackcheck",
+        "stack_blind"
       ]
     }
   ],

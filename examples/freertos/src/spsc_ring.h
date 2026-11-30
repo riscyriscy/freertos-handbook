@@ -9,8 +9,9 @@
    writes only head and the consumer writes only tail. Both are free-running counts, so
    head - tail is the number of items in the ring even after the counts wrap. The size
    must be a power of two. The release store publishes the item before the new count,
-   and the acquire load reads the count before the item. On a Cortex-M core each one
-   is a plain load or store and a dmb. */
+   and the acquire load reads the count before the item. On an Armv7-M core (Cortex-M3,
+   M4, M7) each one is a plain load or store and a dmb. On an Armv8-M core (Cortex-M33)
+   the acquire load is lda and the release store is stl, with no separate dmb. */
 
 #define SPSC_SIZE 8u
 
@@ -25,7 +26,7 @@ static inline bool spsc_push(spsc_ring_t *r, uint32_t value)
 {
     uint32_t head = atomic_load_explicit(&r->head, memory_order_relaxed);
     uint32_t tail = atomic_load_explicit(&r->tail, memory_order_acquire);
-    if (head - tail == SPSC_SIZE) {
+    if ((head - tail) == SPSC_SIZE) {
         return false;
     }
     r->item[head % SPSC_SIZE] = value;

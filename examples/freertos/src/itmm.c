@@ -1,5 +1,6 @@
 #include "itmm.h"
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <string.h>
 
@@ -37,7 +38,8 @@ static void release(uint8_t n)
 
 itmm_status_t itmm_init(const itmm_config_t *cfg)
 {
-    if (cfg == NULL || count != 0u || cfg->task_count == 0u || cfg->task_count > ITMM_MAX_TASKS) {
+    if ((cfg == NULL) || (count != 0u) || (cfg->task_count == 0u) ||
+        (cfg->task_count > ITMM_MAX_TASKS)) {
         return ITMM_ERR_ARG;
     }
     for (uint8_t i = 0; i < cfg->task_count; i++) {
@@ -49,7 +51,7 @@ itmm_status_t itmm_init(const itmm_config_t *cfg)
         slot[i].queue = xQueueCreate(cfg->queue_depth[i], sizeof(itmm_msg_t));
         slot[i].events = xEventGroupCreate();
         slot[i].reply = xSemaphoreCreateBinary();
-        if (slot[i].queue == NULL || slot[i].events == NULL || slot[i].reply == NULL) {
+        if ((slot[i].queue == NULL) || (slot[i].events == NULL) || (slot[i].reply == NULL)) {
             release((uint8_t)(i + 1u));
             return ITMM_ERR_NOMEM;
         }
@@ -60,7 +62,7 @@ itmm_status_t itmm_init(const itmm_config_t *cfg)
 
 static int usable(itmm_task_t task, itmm_events_t mask)
 {
-    return task < count && mask != 0u && (mask & ~ITMM_EVT_USER_MASK) == 0u;
+    return (task < count) && (mask != 0u) && ((mask & ~ITMM_EVT_USER_MASK) == 0u);
 }
 
 itmm_status_t itmm_event_set(itmm_task_t task, itmm_events_t mask)
@@ -83,7 +85,7 @@ itmm_status_t itmm_event_clear(itmm_task_t task, itmm_events_t mask)
 
 itmm_events_t itmm_event_get(itmm_task_t task)
 {
-    return task < count ? xEventGroupGetBits(slot[task].events) : 0u;
+    return (task < count) ? xEventGroupGetBits(slot[task].events) : 0u;
 }
 
 itmm_status_t itmm_event_set_from_isr(itmm_task_t task, itmm_events_t mask, BaseType_t *woken)
@@ -106,23 +108,24 @@ itmm_status_t itmm_event_clear_from_isr(itmm_task_t task, itmm_events_t mask)
 
 itmm_events_t itmm_event_get_from_isr(itmm_task_t task)
 {
-    return task < count ? xEventGroupGetBitsFromISR(slot[task].events) : 0u;
+    return (task < count) ? xEventGroupGetBitsFromISR(slot[task].events) : 0u;
 }
 
 itmm_events_t itmm_wait(itmm_task_t id, itmm_events_t mask, uint32_t options, TickType_t timeout)
 {
-    if (id >= count || mask == 0u || (mask & ~(ITMM_EVT_USER_MASK | ITMM_EVT_MESSAGE)) != 0u) {
+    if ((id >= count) || (mask == 0u) ||
+        ((mask & ~(ITMM_EVT_USER_MASK | ITMM_EVT_MESSAGE)) != 0u)) {
         return 0u;
     }
-    int all = (options & ITMM_WAIT_ALL) != 0u;
+    bool all = (options & ITMM_WAIT_ALL) != 0u;
     /* The kernel must not clear the flags: it would clear the message flag too. */
     itmm_events_t got =
         xEventGroupWaitBits(slot[id].events, mask, pdFALSE, all ? pdTRUE : pdFALSE, timeout) & mask;
-    if (all ? got != mask : got == 0u) {
+    if (all ? (got != mask) : (got == 0u)) {
         return 0u; /* the time ran out */
     }
     itmm_events_t clear = got & ITMM_EVT_USER_MASK;
-    if ((options & ITMM_NO_CLEAR) == 0u && clear != 0u) {
+    if (((options & ITMM_NO_CLEAR) == 0u) && (clear != 0u)) {
         /* A flag that is set again after the wait returned and before this call is lost, but
            the task has not looked at its work yet, so it still sees the work of that event. */
         (void)xEventGroupClearBits(slot[id].events, clear);
@@ -141,7 +144,7 @@ static itmm_status_t post(itmm_task_t to, const itmm_msg_t *msg, TickType_t time
 
 itmm_status_t itmm_send(itmm_task_t to, const itmm_msg_t *msg, TickType_t timeout)
 {
-    if (to >= count || msg == NULL) {
+    if ((to >= count) || (msg == NULL)) {
         return ITMM_ERR_ARG;
     }
     itmm_msg_t m = *msg;
@@ -152,7 +155,7 @@ itmm_status_t itmm_send(itmm_task_t to, const itmm_msg_t *msg, TickType_t timeou
 itmm_status_t itmm_send_wait(itmm_task_t to, const itmm_msg_t *msg, TickType_t queue_timeout,
                              TickType_t reply_timeout)
 {
-    if (to >= count || msg == NULL || msg->sender >= count) {
+    if ((to >= count) || (msg == NULL) || (msg->sender >= count)) {
         return ITMM_ERR_ARG;
     }
     slot_t *me = &slot[msg->sender];
@@ -174,7 +177,7 @@ itmm_status_t itmm_send_wait(itmm_task_t to, const itmm_msg_t *msg, TickType_t q
         return ITMM_OK;
     }
     /* Time ran out. The receiver may have finished in the same moment: decide under one lock. */
-    int finished;
+    bool finished;
     taskENTER_CRITICAL();
     finished = (me->pending != m.token);
     me->pending = 0;
@@ -188,7 +191,7 @@ itmm_status_t itmm_send_wait(itmm_task_t to, const itmm_msg_t *msg, TickType_t q
 
 itmm_status_t itmm_send_from_isr(itmm_task_t to, const itmm_msg_t *msg, BaseType_t *woken)
 {
-    if (to >= count || msg == NULL) {
+    if ((to >= count) || (msg == NULL)) {
         return ITMM_ERR_ARG;
     }
     itmm_msg_t m = *msg;
@@ -205,7 +208,7 @@ itmm_status_t itmm_send_from_isr(itmm_task_t to, const itmm_msg_t *msg, BaseType
 
 itmm_status_t itmm_receive(itmm_task_t self, itmm_msg_t *msg)
 {
-    if (self >= count || msg == NULL) {
+    if ((self >= count) || (msg == NULL)) {
         return ITMM_ERR_ARG;
     }
     if (xQueueReceive(slot[self].queue, msg, 0) == pdTRUE) {
@@ -231,7 +234,7 @@ itmm_status_t itmm_done(const itmm_msg_t *msg)
         return ITMM_ERR_ARG;
     }
     slot_t *sender = &slot[msg->sender];
-    int waiting;
+    bool waiting;
     taskENTER_CRITICAL();
     waiting = (sender->pending == msg->token);
     if (waiting) {
@@ -249,5 +252,5 @@ const char *itmm_status_text(itmm_status_t status)
 {
     static const char *const text[] = {"ok",      "bad argument", "queue full",       "queue empty",
                                        "timeout", "stale",        "event not posted", "no memory"};
-    return (unsigned)status < sizeof text / sizeof text[0] ? text[status] : "unknown";
+    return ((unsigned)status < (sizeof text / sizeof text[0])) ? text[status] : "unknown";
 }

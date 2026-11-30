@@ -230,10 +230,14 @@ add_demo(timer_timeout demos/timer_timeout.c)
 add_demo(uart_stream demos/uart_stream.c)
 add_demo_x(static_alloc demos/static_alloc.c)
 add_demo(stackcheck demos/stackcheck.c)
+add_demo(stack_blind demos/stack_blind.c)
 add_demo(inversion_semaphore demos/inversion.c)
 target_compile_definitions(inversion_semaphore PRIVATE USE_MUTEX=0)
 add_demo(inversion_mutex demos/inversion.c)
 target_compile_definitions(inversion_mutex PRIVATE USE_MUTEX=1)
+add_demo(lock_order demos/lock_order.c)
+set_tests_properties(lock_order PROPERTIES PASS_REGULAR_EXPRESSION
+    "task one got its second lock: 0.*task two got its second lock: 1")
 add_demo(preempt demos/preempt.c)
 add_demo(periodic demos/periodic.c)
 add_demo(latency demos/latency.c)
@@ -241,6 +245,10 @@ add_demo_i(internals demos/internals.c)
 add_demo(switch_cost demos/switch_cost.c)
 add_demo_t(trace_demo demos/trace_demo.c)
 add_demo(gateway demos/gateway.c)
+add_demo(prio_layout demos/prio_layout.c)
+add_demo(sleep_race demos/sleep_race.c)
+set_tests_properties(sleep_race PROPERTIES PASS_REGULAR_EXPRESSION
+    "flag when wfi returned: 1.*flag when wfi returned: 0")
 add_demo(tickless_off demos/tickless.c)
 add_demo_l(tickless_on demos/tickless.c)
 add_demo_s(objects demos/objects.c)
@@ -564,8 +572,11 @@ add_idle_demo(idle_wfe rt_w 2)
 add_idle_demo(idle_tickless_spin rt_wl 0)
 add_idle_demo(idle_tickless_wfi rt_wl 1)
 
-# The interrupt priorities of the kernel: the bits of the controller, PendSV and SysTick, BASEPRI.
+# The interrupt priorities of the kernel: the bits of the controller, PendSV and SysTick, BASEPRI,
+# and the priority grouping PRIGROUP. The last part ends in the assertion of the port on purpose.
 add_demo(irq_priority demos/irq_priority.c)
+set_tests_properties(irq_priority PROPERTIES PASS_REGULAR_EXPRESSION
+    "PRIGROUP 6, group bit 7: neither ran.*assertion failed at line: 819")
 
 # Every task stops for a shutdown, and for a change of the clock: the system task asks and the tasks answer.
 add_demo(shutdown_sync demos/shutdown_sync.c)

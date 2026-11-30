@@ -6,7 +6,7 @@ usage: stack_depth.py [-x IGNORED] ... BUILD_DIR FUNCTION [FUNCTION ...]
 
 Each function is followed down the call graph. The result is the frame of the function plus the
 deepest chain of calls below it. Calls through a pointer, functions that the compiler did not
-analyse and recursion are listed, because the figure is a lower bound for them.
+analyze and recursion are listed, because the figure is a lower bound for them.
 """
 
 import re
@@ -50,7 +50,7 @@ def worst(title, size, calls, memo, stack, notes, ignored):
         return 0, []
     own, kind = size.get(title, (0, None))
     if kind is None:
-        notes.add("not analysed: " + short(title))
+        notes.add("not analyzed: " + short(title))
     elif kind != "static":
         notes.add(kind + " frame: " + short(title))
     best = (0, [])

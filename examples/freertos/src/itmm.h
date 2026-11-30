@@ -19,7 +19,7 @@
    queue of the task is not empty: ITMM sets it when a message arrives and clears it when the last
    message has been taken. The application may wait for it but cannot set or clear it. */
 #define ITMM_EVT_USER_MASK 0x007FFFFFu
-#define ITMM_EVT_MESSAGE   (1u << 23)
+#define ITMM_EVT_MESSAGE   ((uint32_t)1u << 23)
 
 /* The sender number that ITMM puts in a message that an interrupt handler sent. */
 #define ITMM_FROM_ISR 0xFFu
