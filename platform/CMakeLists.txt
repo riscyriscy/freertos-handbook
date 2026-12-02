@@ -1,6 +1,7 @@
 add_library(platform STATIC)
 target_include_directories(platform PUBLIC include)
 target_link_libraries(platform PRIVATE project_warnings)
+target_sources(platform PRIVATE common/platform_say.c)
 
 if(CMAKE_CROSSCOMPILING)
     target_sources(platform PRIVATE arm-m4/platform_semihost.c)

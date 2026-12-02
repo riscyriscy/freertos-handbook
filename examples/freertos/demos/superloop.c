@@ -34,28 +34,6 @@ static void busy_us(uint32_t microseconds)
     }
 }
 
-static void say(const char *label, uint32_t value)
-{
-    char line[80];
-    unsigned n = 0;
-    while (*label != '\0' && n < 60u) {
-        line[n++] = *label++;
-    }
-    line[n++] = ':';
-    line[n++] = ' ';
-    char digits[11];
-    unsigned d = 0;
-    do {
-        digits[d++] = (char)('0' + value % 10u);
-        value /= 10u;
-    } while (value != 0u);
-    while (d > 0u) {
-        line[n++] = digits[--d];
-    }
-    line[n] = '\0';
-    plat_puts(line);
-}
-
 int main(void)
 {
     SYST_RVR = 24999u; /* 25 MHz and 1 ms */
@@ -77,7 +55,7 @@ int main(void)
             next_slow += 100000u;
         }
     }
-    say("fast job runs in one second", runs);
-    say("worst delay of the start of the fast job, microseconds", worst);
+    plat_say_u32("fast job runs in one second", runs);
+    plat_say_u32("worst delay of the start of the fast job, microseconds", worst);
     plat_exit(0);
 }
