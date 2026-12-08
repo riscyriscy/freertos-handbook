@@ -72,16 +72,6 @@ static void worker_task(void *arg)
     }
 }
 
-static void say_hex(const char *label, uint32_t v)
-{
-    char text[11] = "0x";
-    for (int i = 0; i < 8; i++) {
-        text[2 + i] = "0123456789ABCDEF"[(v >> (28 - 4 * i)) & 0xFu];
-    }
-    text[10] = '\0';
-    rt_say_str(label, text);
-}
-
 static void monitor_task(void *arg)
 {
     (void)arg;
@@ -103,8 +93,8 @@ static void monitor_task(void *arg)
         monitor_count++;
     }
     rt_say_u32("memory management faults", faults);
-    say_hex("address of the access that faulted", fault_address);
-    say_hex("address of monitor_count", (uint32_t)&monitor_count);
+    rt_say_hex("address of the access that faulted", fault_address);
+    rt_say_hex("address of monitor_count", (uint32_t)&monitor_count);
     rt_say_u32("instruction inside worker_task",
                fault_pc - ((uint32_t)worker_task & ~1u) < 0x80u);
     rt_say_u32("fault status: data access violation (bit 1)", (fault_status >> 1) & 1u);

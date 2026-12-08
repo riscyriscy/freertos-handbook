@@ -88,25 +88,12 @@ static void driver(void *arg)
         vTaskDelete(c);
         vQueueDelete(queue);
 
-        char line[64];
-        unsigned n = 0;
-        uint32_t v[5] = {lengths[k], sent, dropped, deepest, longest_wait_us};
-        static const unsigned width[5] = {6, 6, 9, 9, 10};
-        for (unsigned f = 0; f < 5u; f++) {
-            char digits[11];
-            unsigned d = 0;
-            uint32_t x = v[f];
-            do {
-                digits[d++] = (char)('0' + x % 10u);
-                x /= 10u;
-            } while (x != 0u);
-            for (unsigned pad = d; pad < width[f]; pad++) {
-                line[n++] = ' ';
-            }
-            while (d != 0u) {
-                line[n++] = digits[--d];
-            }
-        }
+        char line[RT_FMT_MAX + 1];
+        unsigned n = rt_fmt_u32(line, 0, lengths[k], 6);
+        n = rt_fmt_u32(line, n, sent, 6);
+        n = rt_fmt_u32(line, n, dropped, 9);
+        n = rt_fmt_u32(line, n, deepest, 9);
+        n = rt_fmt_u32(line, n, longest_wait_us, 10);
         line[n] = '\0';
         rt_say(line);
     }

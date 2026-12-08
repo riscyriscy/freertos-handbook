@@ -19,30 +19,10 @@ static uint32_t base;
 
 static void report(const char *label, uint32_t best, uint32_t worst)
 {
-    char line[80];
-    unsigned n = 0;
-    while (*label != '\0' && n < 52u) {
-        line[n++] = *label++;
-    }
-    while (n < 52u) {
-        line[n++] = ' ';
-    }
-    uint32_t v[2] = {best, worst};
-    for (unsigned k = 0; k < 2u; k++) {
-        char digits[11];
-        unsigned d = 0;
-        uint32_t x = v[k];
-        do {
-            digits[d++] = (char)('0' + x % 10u);
-            x /= 10u;
-        } while (x != 0u);
-        for (unsigned pad = d; pad < 6u; pad++) {
-            line[n++] = ' ';
-        }
-        while (d != 0u) {
-            line[n++] = digits[--d];
-        }
-    }
+    char line[RT_FMT_MAX + 1];
+    unsigned n = rt_fmt_pad(line, rt_fmt_str(line, 0, label), 52);
+    n = rt_fmt_u32(line, n, best, 6);
+    n = rt_fmt_u32(line, n, worst, 6);
     line[n] = '\0';
     rt_say(line);
 }

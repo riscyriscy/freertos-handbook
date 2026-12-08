@@ -24,24 +24,6 @@ static const char *const cfsr_names[32] = {
     [19] = "NOCP",    [24] = "UNALIGNED",  [25] = "DIVBYZERO",
 };
 
-static void hex(char *out, uint32_t v)
-{
-    static const char digits[] = "0123456789abcdef";
-    out[0] = '0';
-    out[1] = 'x';
-    for (unsigned i = 0; i < 8u; i++) {
-        out[2u + i] = digits[(v >> (28u - 4u * i)) & 0xFu];
-    }
-    out[10] = '\0';
-}
-
-static void say_hex(const char *label, uint32_t v)
-{
-    char text[11];
-    hex(text, v);
-    rt_say_str(label, text);
-}
-
 void fault_report(const uint32_t *frame, uint32_t exc_return)
 {
     uint32_t cfsr = SCB_CFSR;
@@ -50,20 +32,20 @@ void fault_report(const uint32_t *frame, uint32_t exc_return)
     } else {
         rt_say("fault in an exception handler or before the scheduler started");
     }
-    say_hex("exception return", exc_return);
-    say_hex("CFSR", cfsr);
-    say_hex("HFSR", SCB_HFSR);
+    rt_say_hex("exception return", exc_return);
+    rt_say_hex("CFSR", cfsr);
+    rt_say_hex("HFSR", SCB_HFSR);
     for (unsigned bit = 0; bit < 32u; bit++) {
         if (((cfsr >> bit) & 1u) != 0u && cfsr_names[bit] != NULL) {
             rt_say_str("cause", cfsr_names[bit]);
         }
     }
     if ((cfsr & (1u << 15)) != 0u) {
-        say_hex("BFAR", SCB_BFAR);
+        rt_say_hex("BFAR", SCB_BFAR);
     }
-    say_hex("stacked pc", frame[6]);
-    say_hex("stacked lr", frame[5]);
-    say_hex("stacked xpsr", frame[7]);
+    rt_say_hex("stacked pc", frame[6]);
+    rt_say_hex("stacked lr", frame[5]);
+    rt_say_hex("stacked xpsr", frame[7]);
     rt_finish(0);
 }
 

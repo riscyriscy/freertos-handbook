@@ -3,6 +3,8 @@
 
 #include <stdint.h>
 
+#include "rt_fmt.h"
+
 /* Helpers that the demonstration programs share. All output goes through the semihosting call of
    the platform layer, one whole line at a time. */
 
@@ -12,6 +14,13 @@ void rt_say(const char *text);
 void rt_say_str(const char *label, const char *text);
 /* Writes "t=<ms> <label>: <value>". */
 void rt_say_u32(const char *label, uint32_t value);
+/* Writes "t=<ms> <label>: 0x<eight hexadecimal digits>". */
+static inline void rt_say_hex(const char *label, uint32_t value)
+{
+    char text[11];
+    text[rt_fmt_hex(text, 0, value)] = '\0';
+    rt_say_str(label, text);
+}
 /* Time in microseconds since the scheduler started: the tick count and the SysTick counter. */
 uint32_t rt_now_us(void);
 /* Spends about this many microseconds of processor time, not counting time that the task spends

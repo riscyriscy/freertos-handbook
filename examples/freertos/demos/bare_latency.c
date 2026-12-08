@@ -27,28 +27,6 @@ void Irq0_Handler(void)
     flag = 1;
 }
 
-static void say(const char *label, uint32_t value)
-{
-    char line[80];
-    unsigned n = 0;
-    while (*label != '\0' && n < 60u) {
-        line[n++] = *label++;
-    }
-    line[n++] = ':';
-    line[n++] = ' ';
-    char digits[11];
-    unsigned d = 0;
-    do {
-        digits[d++] = (char)('0' + value % 10u);
-        value /= 10u;
-    } while (value != 0u);
-    while (d > 0u) {
-        line[n++] = digits[--d];
-    }
-    line[n] = '\0';
-    plat_puts(line);
-}
-
 int main(void)
 {
     SYST_RVR = RELOAD - 1u;
@@ -68,8 +46,8 @@ int main(void)
         }
         total += cycles;
     }
-    say("interrupt to main loop, least, in cycles of 25 MHz", min);
-    say("interrupt to main loop, greatest, in cycles of 25 MHz", max);
-    say("interrupt to main loop, mean, in cycles of 25 MHz", total / 8u);
+    plat_say_u32("interrupt to main loop, least, in cycles of 25 MHz", min);
+    plat_say_u32("interrupt to main loop, greatest, in cycles of 25 MHz", max);
+    plat_say_u32("interrupt to main loop, mean, in cycles of 25 MHz", total / 8u);
     plat_exit(0);
 }
