@@ -286,7 +286,7 @@ add_skeleton(skeleton_assert 3 "fatal: configASSERT")
 add_skeleton(skeleton_fault 4 "fatal: processor fault")
 
 # The log task: the queue, the task and the sinks, as a library, and two programs that use it.
-add_library(logger STATIC src/log.c src/log_file.c)
+add_library(logger STATIC src/log.c src/log_file.c src/log_cdc.c)
 target_include_directories(logger PUBLIC src)
 target_link_libraries(logger PUBLIC freertos platform PRIVATE project_warnings)
 add_demo_with(rt log_demo demos/log_demo.c)
@@ -296,6 +296,14 @@ add_demo_with(rt log_direct demos/log_direct.c)
 target_link_libraries(log_direct PRIVATE logger)
 add_demo_with(rt log_file_demo demos/log_file_demo.c)
 target_link_libraries(log_file_demo PRIVATE logger)
+# The sink for a USB CDC port, with a model of the port, built twice: a wait of 2 ms for room in the
+# transmit FIFO, and a wait without a limit.
+add_demo_with(rt log_cdc_bounded demos/log_cdc_demo.c)
+target_link_libraries(log_cdc_bounded PRIVATE logger)
+target_compile_definitions(log_cdc_bounded PRIVATE CDC_WAIT_MS=2u)
+add_demo_with(rt log_cdc_blocking demos/log_cdc_demo.c)
+target_link_libraries(log_cdc_blocking PRIVATE logger)
+target_compile_definitions(log_cdc_blocking PRIVATE CDC_WAIT_MS=LOG_CDC_WAIT_FOREVER)
 
 # The kernel a sixth and a seventh time, with the idle hook on: config_w, and config_wl with tickless idle.
 foreach(scheme w wl)
