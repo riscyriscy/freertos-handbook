@@ -1,6 +1,6 @@
 # examples/freertos/skeleton
 
-A starting point for an application with three tasks. Chapter 24 of "The Embedded FreeRTOS Handbook" explains
+A starting point for an application with three tasks. Chapter 26 of "The Embedded FreeRTOS Handbook" explains
 every file. Copy the directory, rename the tasks and keep the structure.
 
 | File | Contents |
