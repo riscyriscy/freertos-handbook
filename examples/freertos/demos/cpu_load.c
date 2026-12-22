@@ -55,7 +55,7 @@ static void monitor_task(void *arg)
         rt_say_u32(label, us);
         (void)strcpy(label, status[i].pcTaskName);
         (void)strcat(label, ", percent of the sum");
-        rt_say_u32(label, (us * 100u + sum / 2u) / sum);
+        rt_say_u32(label, (uint32_t)(((uint64_t)us * 100u + sum / 2u) / sum));
     }
     rt_finish(0);
 }

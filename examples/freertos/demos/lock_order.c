@@ -15,16 +15,16 @@
       holds, and a task of a priority in between keeps the processor busy. The kernel
       lends the priority of a waiter to the holder one step only: low, which holds A,
       gets the priority of medium and not the priority of high.
-   4. The same chain with a ceiling: a task raises itself to the highest priority of
-      any user of the locks before it takes one. The program does the raise, because
-      the kernel has no mutex with a ceiling. */
+   4. The same chain with a ceiling: before it takes a lock, a task raises itself one level
+      above every user of the locks, so that time slicing cannot run a second user. The
+      kernel has no mutex with a ceiling, and the program does the raise. */
 
 #define PRIO_LOW      1
 #define PRIO_MEDIUM   2
 #define PRIO_BUSY     3
 #define PRIO_HIGH     4
 #define PRIO_CONTROL  4
-#define CEILING       PRIO_HIGH
+#define CEILING       (PRIO_HIGH + 1) /* one above every user of the locks */
 #define WAIT_LIMIT_MS 50
 #define LOW_WORK_US   20000u
 #define BUSY_WORK_US  100000u
@@ -110,10 +110,10 @@ static void busy_task(void *arg)
 static void high_task(void *arg)
 {
     (void)arg;
+    const TickType_t due = xTaskGetTickCount() + pdMS_TO_TICKS(4);
     vTaskDelay(pdMS_TO_TICKS(4));
-    uint32_t asked = rt_now_us();
     take(lock_b);
-    high_waited_us = rt_now_us() - asked;
+    high_waited_us = rt_now_us() - (uint32_t)due * 1000u; /* since its wake time */
     give(lock_b, PRIO_HIGH);
     (void)xSemaphoreGive(finished);
     vTaskDelete(NULL);
@@ -153,7 +153,7 @@ static void chain_run(const char *label, bool ceiling)
     (void)xSemaphoreTake(finished, portMAX_DELAY);
     vTaskDelay(pdMS_TO_TICKS(150));
     rt_say(label);
-    rt_say_u32("  high waited for lock B, microseconds", high_waited_us);
+    rt_say_u32("  high: from its wake time to lock B, microseconds", high_waited_us);
 }
 
 static void control_task(void *arg)

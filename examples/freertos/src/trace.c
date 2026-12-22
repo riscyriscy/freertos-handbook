@@ -5,8 +5,11 @@
 
 #include "platform.h"
 
-#define SYST_CVR (*(volatile uint32_t *)0xE000E018u)
-#define NAMES    8u
+/* Timer 0 of the MPS2 board counts down at the 25 MHz of the processor clock. */
+#define TIMER_CTRL   (*(volatile uint32_t *)0x40000000u)
+#define TIMER_VALUE  (*(volatile uint32_t *)0x40000004u)
+#define TIMER_RELOAD (*(volatile uint32_t *)0x40000008u)
+#define NAMES        8u
 
 struct record {
     uint32_t time;
@@ -24,18 +27,16 @@ static struct {
 } names[NAMES];
 static uint32_t name_count;
 
-/* Cycles since the start: the tick count and the SysTick counter, which counts down 25000 cycles
-   in each tick. */
+/* Cycles since the first record. The timer runs free, so the value is right with
+   interrupts masked and with the scheduler suspended, when the tick count stands still. */
 static uint32_t clock_cycles(void)
 {
-    TickType_t ticks;
-    uint32_t value;
-    do {
-        ticks = xTaskGetTickCountFromISR();
-        value = SYST_CVR;
-    } while (ticks != xTaskGetTickCountFromISR());
-    return (uint32_t)ticks * (configCPU_CLOCK_HZ / configTICK_RATE_HZ) +
-           (configCPU_CLOCK_HZ / configTICK_RATE_HZ - 1u - value);
+    if ((TIMER_CTRL & 1u) == 0u) {
+        TIMER_RELOAD = 0xFFFFFFFFu;
+        TIMER_VALUE = 0xFFFFFFFFu;
+        TIMER_CTRL = 1u;
+    }
+    return 0xFFFFFFFFu - TIMER_VALUE;
 }
 
 void trace_event(uint32_t kind, uint32_t id)

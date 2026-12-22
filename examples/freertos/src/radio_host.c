@@ -13,8 +13,9 @@
    once, fills the slot, queues its number and waits on the semaphore of the slot. The transmit
    task is the only writer of the transport, because a stream buffer allows one writer. */
 
-#define REQ_SLOTS 4u
-#define TX_DEPTH  4u
+#define REQ_SLOTS       4u
+#define TX_DEPTH        4u
+#define CMD_CREDITS_MAX 8u
 
 enum { KIND_CMD, KIND_ACL };
 
@@ -74,8 +75,14 @@ static void complete_request(uint16_t opcode, const uint8_t *ret, uint8_t length
    that number and not increased by it, so that a controller that reports 1 twice gives 1. */
 static void set_command_credits(uint8_t allowed)
 {
+    if (allowed > CMD_CREDITS_MAX) {
+        allowed = CMD_CREDITS_MAX; /* the semaphore cannot count further */
+    }
     while (uxSemaphoreGetCount(H.cmd_credits) < allowed) {
         (void)xSemaphoreGive(H.cmd_credits);
+    }
+    while (uxSemaphoreGetCount(H.cmd_credits) > allowed) {
+        (void)xSemaphoreTake(H.cmd_credits, 0);
     }
 }
 
@@ -151,7 +158,8 @@ void hci_host_start(hci_mode_t mode, StreamBufferHandle_t tx, StreamBufferHandle
     H.rx = rx;
     H.free_q = xQueueCreate(REQ_SLOTS, sizeof(uint8_t));
     H.tx_q = xQueueCreate(TX_DEPTH, sizeof(tx_item_t));
-    H.cmd_credits = xSemaphoreCreateCounting(8, 1); /* the controller is ready for one command */
+    /* the controller is ready for one command */
+    H.cmd_credits = xSemaphoreCreateCounting(CMD_CREDITS_MAX, 1);
     H.acl_credits = xSemaphoreCreateCounting(16, 0);
     for (uint8_t i = 0; i < REQ_SLOTS; i++) {
         H.req[i].done = xSemaphoreCreateBinary();

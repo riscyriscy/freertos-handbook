@@ -57,7 +57,7 @@ def main():
     t0 = records[0][0]
 
     def us(t):
-        return (t - t0) / CYCLES_PER_US
+        return ((t - t0) & 0xFFFFFFFF) / CYCLES_PER_US  # the 32 bit timer wraps after 171 s
 
     window = us(records[-1][0])
 

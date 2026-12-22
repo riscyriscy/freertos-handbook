@@ -235,6 +235,10 @@ itmm_status_t itmm_done(const itmm_msg_t *msg)
     }
     slot_t *sender = &slot[msg->sender];
     bool waiting;
+    /* The test of the token and the give must be one step for the sender. A sender that
+       timed out between them would return ITMM_OK, and the late give would then end its
+       next wait before the receiver had finished that message. */
+    vTaskSuspendAll();
     taskENTER_CRITICAL();
     waiting = (sender->pending == msg->token);
     if (waiting) {
@@ -242,9 +246,11 @@ itmm_status_t itmm_done(const itmm_msg_t *msg)
     }
     taskEXIT_CRITICAL();
     if (!waiting) {
+        (void)xTaskResumeAll();
         return ITMM_ERR_STALE;
     }
     (void)xSemaphoreGive(sender->reply);
+    (void)xTaskResumeAll();
     return ITMM_OK;
 }
 

@@ -172,6 +172,18 @@ foreach(scheme 2 5)
     target_link_libraries(rt_h${scheme} PUBLIC freertos_h${scheme} platform PRIVATE project_warnings)
 endforeach()
 
+# The kernel with six priorities (config_p), for the lock order program of Chapter 4.
+add_library(freertos_p STATIC
+    "${KERNEL}/tasks.c" "${KERNEL}/queue.c" "${KERNEL}/list.c" "${KERNEL}/timers.c"
+    "${KERNEL}/event_groups.c" "${KERNEL}/stream_buffer.c"
+    "${KERNEL}/portable/GCC/ARM_CM3/port.c" "${KERNEL}/portable/MemMang/heap_4.c")
+target_include_directories(freertos_p PUBLIC
+    "${CMAKE_CURRENT_SOURCE_DIR}/config_p" "${KERNEL}/include" "${KERNEL}/portable/GCC/ARM_CM3")
+target_compile_options(freertos_p PRIVATE -w)
+add_library(rt_p STATIC src/rt.c)
+target_include_directories(rt_p PUBLIC src)
+target_link_libraries(rt_p PUBLIC freertos_p platform PRIVATE project_warnings)
+
 # add_demo_with(<rt library> <name> <sources>...): one program, run by CTest in QEMU with a virtual clock.
 function(add_demo_with rtlib name)
     add_executable(${name} ${ARGN} src/startup_rtos.c)
@@ -235,7 +247,7 @@ add_demo(inversion_semaphore demos/inversion.c)
 target_compile_definitions(inversion_semaphore PRIVATE USE_MUTEX=0)
 add_demo(inversion_mutex demos/inversion.c)
 target_compile_definitions(inversion_mutex PRIVATE USE_MUTEX=1)
-add_demo(lock_order demos/lock_order.c)
+add_demo_with(rt_p lock_order demos/lock_order.c)
 set_tests_properties(lock_order PROPERTIES PASS_REGULAR_EXPRESSION
     "task one got its second lock: 0.*task two got its second lock: 1")
 add_demo(preempt demos/preempt.c)

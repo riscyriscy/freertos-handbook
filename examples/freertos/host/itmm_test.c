@@ -113,6 +113,12 @@ static void test_blocking_send(void)
     CHECK(peer_jobs == 2u);
     peer_delay_ms = 1;
     CHECK(itmm_send_wait(T_PEER, &m, 0, pdMS_TO_TICKS(500)) == ITMM_OK);
+
+    peer_delay_ms = 100; /* the first message outlives the wait of its sender */
+    CHECK(itmm_send_wait(T_PEER, &m, 0, pdMS_TO_TICKS(40)) == ITMM_ERR_TIMEOUT);
+    /* the late itmm_done of that message must not end the wait for the next one */
+    CHECK(itmm_send_wait(T_PEER, &m, 0, pdMS_TO_TICKS(500)) == ITMM_OK);
+    CHECK(peer_jobs == 5u);
 }
 
 static void main_task(void *arg)
