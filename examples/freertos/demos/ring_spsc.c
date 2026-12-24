@@ -95,8 +95,7 @@ int main(void)
 {
     rt_irq_setup(0, FAST_IRQ_PRIORITY);
     rt_irq_setup(1, WAKE_IRQ_PRIORITY);
-    (void)xTaskCreate(consumer_task, "consumer", configMINIMAL_STACK_SIZE, NULL, 2,
-                      &consumer);
+    (void)xTaskCreate(consumer_task, "consumer", configMINIMAL_STACK_SIZE, NULL, 2, &consumer);
     (void)xTaskCreate(device_task, "device", configMINIMAL_STACK_SIZE, NULL, 3, NULL);
     vTaskStartScheduler();
     for (;;) {

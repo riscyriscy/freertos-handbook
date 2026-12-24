@@ -8,7 +8,8 @@ cd "$root"
 echo "clang-format: every C file except the kernel, the network stack and the third party libraries"
 files=$(find examples platform \( -name '*.c' -o -name '*.h' \) -not -path '*/FreeRTOS-Kernel/*' \
     -not -path '*/FreeRTOS-Plus-TCP/*' -not -path '*/third_party/mbedtls/*' \
-    -not -path '*/third_party/coreMQTT/*' -not -path '*/third_party/littlefs/*' -not -path '*/out/*' | sort)
+    -not -path '*/third_party/coreMQTT/*' -not -path '*/third_party/littlefs/*' \
+    -not -path '*/third_party/cmsis/*' -not -path '*/out/*' | sort)
 # shellcheck disable=SC2086
 clang-format --dry-run -Werror $files
 

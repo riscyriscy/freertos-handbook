@@ -31,8 +31,8 @@ typedef struct {
 
 /* The caller provides count blocks of block_size bytes in storage and count entries
    in info. */
-void block_pool_init(block_pool_t *pool, void *storage, block_info_t *info,
-                     size_t block_size, size_t count);
+void block_pool_init(block_pool_t *pool, void *storage, block_info_t *info, size_t block_size,
+                     size_t count);
 
 /* A block, or NULL when none came back within the time out. A time out of 0 never
    blocks. */

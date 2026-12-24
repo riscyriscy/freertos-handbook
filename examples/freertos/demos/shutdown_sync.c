@@ -71,8 +71,8 @@ static void system_task(void *arg)
         uint8_t msg = MSG_SHUTDOWN;
         (void)xQueueSend(workers[i].inbox, &msg, 0);
     }
-    EventBits_t got = xEventGroupWaitBits(ready, ALL_BITS, pdTRUE, pdTRUE,
-                                          pdMS_TO_TICKS(TIMEOUT_MS));
+    EventBits_t got =
+        xEventGroupWaitBits(ready, ALL_BITS, pdTRUE, pdTRUE, pdMS_TO_TICKS(TIMEOUT_MS));
     uint32_t ticks = (uint32_t)(xTaskGetTickCount() - start);
     uint32_t ms = ticks * 1000u / configTICK_RATE_HZ;
     rt_say_u32("milliseconds from the request to the end of the wait", ms);
@@ -81,8 +81,7 @@ static void system_task(void *arg)
             rt_say_str("no answer from", workers[i].name);
         }
     }
-    rt_say(got == ALL_BITS ? "all tasks are ready, power off"
-                           : "power off, with a task not ready");
+    rt_say(got == ALL_BITS ? "all tasks are ready, power off" : "power off, with a task not ready");
     rt_finish(0);
 }
 
@@ -91,11 +90,10 @@ int main(void)
     ready = xEventGroupCreate();
     for (unsigned i = 0; i < WORKERS; i++) {
         workers[i].inbox = xQueueCreate(8, sizeof(uint8_t));
-        (void)xTaskCreate(worker_task, workers[i].name, configMINIMAL_STACK_SIZE,
-                          &workers[i], 2, NULL);
+        (void)xTaskCreate(worker_task, workers[i].name, configMINIMAL_STACK_SIZE, &workers[i], 2,
+                          NULL);
     }
-    (void)xTaskCreate(system_task, "system", configMINIMAL_STACK_SIZE, NULL, 3,
-                      NULL);
+    (void)xTaskCreate(system_task, "system", configMINIMAL_STACK_SIZE, NULL, 3, NULL);
     vTaskStartScheduler();
     for (;;) {
     }

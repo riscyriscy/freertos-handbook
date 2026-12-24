@@ -2,12 +2,13 @@
 # Builds the bootloader and the application, and runs both in QEMU.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
-ex=$here/..
-root=$ex/../..
+ex=$(dirname "$here")
+root=$(cd "$ex/../.." && pwd)
 out=${OUT:-$here/out}
 mkdir -p "$out"
 cpu=(-mcpu=cortex-m4 -mthumb -mfloat-abi=soft -ffunction-sections -fdata-sections -g -O1 -Wall -Wextra
-     -fno-tree-loop-distribute-patterns)
+     -fno-tree-loop-distribute-patterns
+     -ffile-prefix-map="$root=.")
 k=$ex/FreeRTOS-Kernel
 inc=(-I"$here" -I"$ex/src" -I"$root/examples/watchdog" -I"$k/include" -I"$k/portable/GCC/ARM_CM3"
      -I"$root/platform/include")

@@ -14,11 +14,11 @@
    3. The same record with a critical section in the writer and the reader. The critical
       section of the SMP kernel holds a lock that the other core waits for. */
 
-#define CORE0     (1u << 0)
-#define BOTH      ((1u << 0) | (1u << 1))
-#define WORDS     16u
-#define WORK      400000u
-#define RECORDS   20000u
+#define CORE0   (1u << 0)
+#define BOTH    ((1u << 0) | (1u << 1))
+#define WORDS   16u
+#define WORK    400000u
+#define RECORDS 20000u
 
 typedef struct {
     volatile uint32_t word[WORDS];
@@ -157,8 +157,7 @@ int main(void)
     (void)xTaskCreate(writer_task, "writer", configMINIMAL_STACK_SIZE, NULL, 1, &writer);
     (void)xTaskCreate(reader_task, "reader", configMINIMAL_STACK_SIZE, NULL, 3, &reader);
     vTaskSuspend(reader);
-    (void)xTaskCreate(control_task, "control", configMINIMAL_STACK_SIZE * 2, NULL, 4,
-                      &control);
+    (void)xTaskCreate(control_task, "control", configMINIMAL_STACK_SIZE * 2, NULL, 4, &control);
     vTaskCoreAffinitySet(control, CORE0);
     vTaskStartScheduler();
     for (;;) {

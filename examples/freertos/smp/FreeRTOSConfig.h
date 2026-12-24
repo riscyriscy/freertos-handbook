@@ -82,19 +82,19 @@ extern void rt_assert_failed(const char *file, int line);
 
 /* Two cores. Tasks of different priorities may run at the same time, and a task may be
    pinned to a set of cores. */
-#define configNUMBER_OF_CORES           2
-#define configRUN_MULTIPLE_PRIORITIES   1
-#define configUSE_CORE_AFFINITY         1
-#define configUSE_PASSIVE_IDLE_HOOK     0
+#define configNUMBER_OF_CORES             2
+#define configRUN_MULTIPLE_PRIORITIES     1
+#define configUSE_CORE_AFFINITY           1
+#define configUSE_PASSIVE_IDLE_HOOK       0
 #define configUSE_TASK_PREEMPTION_DISABLE 0
 /* The SSE-200 subsystem of the machine: the register that gives the number of the core,
    and the function in smp_platform.c that releases the second core. */
-#define configCORE_ID_REGISTER          0x4001F000u
-#define configWAKE_SECONDARY_CORES      smp_wake_secondary
+#define configCORE_ID_REGISTER     0x4001F000u
+#define configWAKE_SECONDARY_CORES smp_wake_secondary
 /* The Armv8-M port: secure state only, no TrustZone, no MPU, no FPU. */
-#define configENABLE_FPU                0
-#define configENABLE_MPU                0
-#define configENABLE_TRUSTZONE          0
-#define configRUN_FREERTOS_SECURE_ONLY  1
+#define configENABLE_FPU               0
+#define configENABLE_MPU               0
+#define configENABLE_TRUSTZONE         0
+#define configRUN_FREERTOS_SECURE_ONLY 1
 
 #endif

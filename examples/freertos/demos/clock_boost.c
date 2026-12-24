@@ -81,7 +81,7 @@ static device_t devices[] = {
     {"uart", 1u << 0, 8u, uart_configure, uart_work, NULL},
     {"sampler", 1u << 1, 10u, timer_configure, timer_work, NULL},
 };
-#define DEVICES  (sizeof devices / sizeof devices[0])
+#define DEVICES     (sizeof devices / sizeof devices[0])
 #define ALL_STOPPED 0x3u
 #define ALL_RUNNING 0x300u
 
@@ -95,8 +95,7 @@ static void device_task(void *arg)
     for (;;) {
         if (ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(d->period_ms)) != 0u) {
             (void)xEventGroupSetBits(state, d->bit);
-            (void)xEventGroupWaitBits(state, BIT_GO, pdFALSE, pdFALSE,
-                                      portMAX_DELAY);
+            (void)xEventGroupWaitBits(state, BIT_GO, pdFALSE, pdFALSE, portMAX_DELAY);
             d->configure();
             (void)xEventGroupSetBits(state, d->bit << 8);
         } else {
@@ -136,8 +135,7 @@ static void change_clock(uint32_t hz)
         (void)xTaskNotifyGive(devices[i].handle);
     }
 #if COORDINATE
-    EventBits_t got =
-        xEventGroupWaitBits(state, ALL_STOPPED, pdTRUE, pdTRUE, pdMS_TO_TICKS(50));
+    EventBits_t got = xEventGroupWaitBits(state, ALL_STOPPED, pdTRUE, pdTRUE, pdMS_TO_TICKS(50));
     if (got != ALL_STOPPED) {
         rt_say("a task did not stop, the clock stays");
         (void)xEventGroupSetBits(state, BIT_GO);
@@ -146,12 +144,10 @@ static void change_clock(uint32_t hz)
 #endif
     clock_hz = hz;
     rt_say_u32("clock in Hz", hz);
-    rt_say_u32("SysTick reload that a chip needs for it",
-               hz / configTICK_RATE_HZ - 1u);
+    rt_say_u32("SysTick reload that a chip needs for it", hz / configTICK_RATE_HZ - 1u);
     (void)xEventGroupSetBits(state, BIT_GO);
 #if COORDINATE
-    (void)xEventGroupWaitBits(state, ALL_RUNNING, pdTRUE, pdTRUE,
-                              pdMS_TO_TICKS(50));
+    (void)xEventGroupWaitBits(state, ALL_RUNNING, pdTRUE, pdTRUE, pdMS_TO_TICKS(50));
 #endif
     rt_say_u32("milliseconds that the change took", ms_since(start));
 }
@@ -189,13 +185,12 @@ int main(void)
     state = xEventGroupCreate();
     for (unsigned i = 0; i < DEVICES; i++) {
         devices[i].configure();
-        (void)xTaskCreate(device_task, devices[i].name, configMINIMAL_STACK_SIZE,
-                          &devices[i], 2, &devices[i].handle);
+        (void)xTaskCreate(device_task, devices[i].name, configMINIMAL_STACK_SIZE, &devices[i], 2,
+                          &devices[i].handle);
     }
     (void)xTaskCreate(compress_task, "compress", configMINIMAL_STACK_SIZE, NULL, 1,
                       &compress_handle);
-    (void)xTaskCreate(system_task, "system", configMINIMAL_STACK_SIZE, NULL, 3,
-                      &system_handle);
+    (void)xTaskCreate(system_task, "system", configMINIMAL_STACK_SIZE, NULL, 3, &system_handle);
     vTaskStartScheduler();
     for (;;) {
     }

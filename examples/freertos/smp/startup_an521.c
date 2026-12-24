@@ -43,19 +43,29 @@ void Reset1_Handler(void)
 
 typedef void (*vector_t)(void);
 
-#define SYSTEM_VECTORS(stack, reset)                                                 \
-    (vector_t) & (stack), reset, Default_Handler, HardFault_Handler, Default_Handler, \
-        Default_Handler, Default_Handler, Default_Handler, 0, 0, 0, SVC_Handler,     \
-        Default_Handler, 0, PendSV_Handler, SysTick_Handler
+#define SYSTEM_VECTORS(stack, reset)                                                               \
+    (vector_t) & (stack), reset, Default_Handler, HardFault_Handler, Default_Handler,              \
+        Default_Handler, Default_Handler, Default_Handler, 0, 0, 0, SVC_Handler, Default_Handler,  \
+        0, PendSV_Handler, SysTick_Handler
 
 /* Sixteen system entries and seven device interrupts, of which the MHU is the last. */
 __attribute__((section(".isr_vector0"), used)) const vector_t vector_table0[23] = {
     SYSTEM_VECTORS(_estack0, Reset_Handler),
-    Default_Handler, Default_Handler, Default_Handler, Default_Handler,
-    Default_Handler, Default_Handler, Mhu0_Handler,
+    Default_Handler,
+    Default_Handler,
+    Default_Handler,
+    Default_Handler,
+    Default_Handler,
+    Default_Handler,
+    Mhu0_Handler,
 };
 __attribute__((section(".isr_vector1"), used)) const vector_t vector_table1[23] = {
     SYSTEM_VECTORS(_estack1, Reset1_Handler),
-    Default_Handler, Default_Handler, Default_Handler, Default_Handler,
-    Default_Handler, Default_Handler, Mhu0_Handler,
+    Default_Handler,
+    Default_Handler,
+    Default_Handler,
+    Default_Handler,
+    Default_Handler,
+    Default_Handler,
+    Mhu0_Handler,
 };

@@ -81,8 +81,7 @@ static void show_owners(void)
 {
     for (size_t i = 0; i < POOL_BLOCKS; i++) {
         TaskHandle_t owner = info[i].owner;
-        rt_say_str("  block held by",
-                   owner != NULL ? pcTaskGetName(owner) : "nobody");
+        rt_say_str("  block held by", owner != NULL ? pcTaskGetName(owner) : "nobody");
     }
 }
 
@@ -111,11 +110,10 @@ int main(void)
 {
     block_pool_init(&pool, storage, info, BLOCK_SIZE, POOL_BLOCKS);
     for (size_t i = 0; i < USERS; i++) {
-        (void)xTaskCreate(user_task, users[i].name, configMINIMAL_STACK_SIZE,
-                          &users[i], (UBaseType_t)(3u - i), NULL);
+        (void)xTaskCreate(user_task, users[i].name, configMINIMAL_STACK_SIZE, &users[i],
+                          (UBaseType_t)(3u - i), NULL);
     }
-    (void)xTaskCreate(monitor_task, "monitor", configMINIMAL_STACK_SIZE, NULL, 4,
-                      NULL);
+    (void)xTaskCreate(monitor_task, "monitor", configMINIMAL_STACK_SIZE, NULL, 4, NULL);
     vTaskStartScheduler();
     for (;;) {
     }

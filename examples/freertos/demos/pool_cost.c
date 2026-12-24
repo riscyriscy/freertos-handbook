@@ -78,15 +78,12 @@ static void part_wait_and_misuse(void)
     third = block_pool_alloc(&large_pool, pdMS_TO_TICKS(10));
     rt_say_u32("third block with a time out of 10 ms, got one", third != NULL);
     rt_say_u32("  milliseconds that the call took", ms_since(asked));
-    (void)xTaskCreate(waiter_task, "waiter", configMINIMAL_STACK_SIZE, NULL, 3,
-                      NULL);
+    (void)xTaskCreate(waiter_task, "waiter", configMINIMAL_STACK_SIZE, NULL, 3, NULL);
     vTaskDelay(pdMS_TO_TICKS(5));
     (void)block_pool_free(&large_pool, first);
     vTaskDelay(pdMS_TO_TICKS(2));
-    rt_say_u32("free of a block that was taken, accepted",
-               block_pool_free(&large_pool, second));
-    rt_say_u32("free of the same block again, accepted",
-               block_pool_free(&large_pool, second));
+    rt_say_u32("free of a block that was taken, accepted", block_pool_free(&large_pool, second));
+    rt_say_u32("free of the same block again, accepted", block_pool_free(&large_pool, second));
     rt_say_u32("free of an address inside a block, accepted",
                block_pool_free(&large_pool, (uint8_t *)first + 1));
     rt_say_u32("free of an address outside the pool, accepted",
@@ -105,8 +102,7 @@ static void request(size_t bytes)
     }
     rt_say_u32("request of this many bytes", (uint32_t)bytes);
     rt_say_u32("  block size of the class", (uint32_t)pool->block_size);
-    rt_say_u32("  bytes reserved and not used",
-               (uint32_t)(pool->block_size - bytes));
+    rt_say_u32("  bytes reserved and not used", (uint32_t)(pool->block_size - bytes));
     (void)block_pool_free(pool, block);
 }
 
@@ -124,12 +120,9 @@ static void driver_task(void *arg)
 
 int main(void)
 {
-    block_pool_init(&small_pool, small_storage, small_info, SMALL_SIZE,
-                    SMALL_COUNT);
-    block_pool_init(&large_pool, large_storage, large_info, LARGE_SIZE,
-                    LARGE_COUNT);
-    (void)xTaskCreate(driver_task, "driver", 2u * configMINIMAL_STACK_SIZE, NULL, 2,
-                      NULL);
+    block_pool_init(&small_pool, small_storage, small_info, SMALL_SIZE, SMALL_COUNT);
+    block_pool_init(&large_pool, large_storage, large_info, LARGE_SIZE, LARGE_COUNT);
+    (void)xTaskCreate(driver_task, "driver", 2u * configMINIMAL_STACK_SIZE, NULL, 2, NULL);
     vTaskStartScheduler();
     for (;;) {
     }

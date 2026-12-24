@@ -41,7 +41,7 @@ void mem_fault(uint32_t *frame)
     fault_address = SCB_MMFAR;
     fault_pc = frame[6];
     faults++;
-    SCB_CFSR = 0xFFu;                   /* clear the status bits by writing ones */
+    SCB_CFSR = 0xFFu;                         /* clear the status bits by writing ones */
     frame[6] = (uint32_t)worker_parked & ~1u; /* the task resumes here */
 }
 
@@ -77,11 +77,9 @@ static void monitor_task(void *arg)
     (void)arg;
     uint32_t step;
     rt_say_u32("kernel code in the privileged flash region, bytes",
-               (uint32_t)(__privileged_functions_used__ - __privileged_functions_start__) *
-                   4u);
+               (uint32_t)(__privileged_functions_used__ - __privileged_functions_start__) * 4u);
     rt_say_u32("size of that region, bytes",
-               (uint32_t)(__privileged_functions_end__ - __privileged_functions_start__) *
-                   4u);
+               (uint32_t)(__privileged_functions_end__ - __privileged_functions_start__) * 4u);
     rt_say_u32("kernel data in the privileged RAM region, bytes",
                (uint32_t)(__privileged_data_used__ - __privileged_data_start__) * 4u);
     rt_say_u32("size of that region, bytes",
@@ -95,8 +93,7 @@ static void monitor_task(void *arg)
     rt_say_u32("memory management faults", faults);
     rt_say_hex("address of the access that faulted", fault_address);
     rt_say_hex("address of monitor_count", (uint32_t)&monitor_count);
-    rt_say_u32("instruction inside worker_task",
-               fault_pc - ((uint32_t)worker_task & ~1u) < 0x80u);
+    rt_say_u32("instruction inside worker_task", fault_pc - ((uint32_t)worker_task & ~1u) < 0x80u);
     rt_say_u32("fault status: data access violation (bit 1)", (fault_status >> 1) & 1u);
     rt_say_u32("fault status: address valid (bit 7)", (fault_status >> 7) & 1u);
     rt_say_u32("worker suspended", eTaskGetState(worker) == eSuspended);
