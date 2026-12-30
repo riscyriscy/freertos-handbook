@@ -103,7 +103,7 @@ static void part_gatekeeper(void)
 typedef enum { ST_IDLE, ST_CONNECTING, ST_UP, ST_FAULT, ST_COUNT } state_t;
 typedef enum { EV_START, EV_CONNECTED, EV_LOST, EV_RESET, EV_COUNT } event_t;
 
-/* next[state][event]. A state that is also the entry's own state means that the event is ignored.
+/* next[state][event]. An entry equal to the state of its row means that the event is ignored.
  */
 static const state_t next[ST_COUNT][EV_COUNT] = {
     /*                START           CONNECTED  LOST      RESET     */
