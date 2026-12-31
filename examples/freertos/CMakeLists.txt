@@ -695,3 +695,8 @@ add_custom_command(TARGET smp_demo POST_BUILD COMMAND arm-none-eabi-size $<TARGE
 add_test(NAME smp_demo COMMAND qemu-system-arm -machine mps2-an521 -nographic -icount shift=5,sleep=off
     -semihosting-config enable=on,target=native -kernel $<TARGET_FILE:smp_demo>)
 set_tests_properties(smp_demo PROPERTIES TIMEOUT 60)
+
+# Chapter 24: JSON messages with coreJSON 3.3.1 and snprintf.
+set(COREJSON "${CMAKE_CURRENT_SOURCE_DIR}/third_party/coreJSON/source")
+add_demo(json_msg demos/json_msg.c "${COREJSON}/core_json.c")
+target_include_directories(json_msg PRIVATE "${COREJSON}/include")

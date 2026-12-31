@@ -1,0 +1,2 @@
+coreJSON 3.3.1 (github.com/FreeRTOS/coreJSON, tag v3.3.1): source/core_json.c, source/include/core_json.h and the LICENSE file, copied unchanged.
+coreJSON is under the MIT License.
